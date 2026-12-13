@@ -2,7 +2,7 @@
 // else. Each rule rewrites the oracle's form and the port's form of one
 // difference to the same text, and leaves everything else as it is.
 //
-// The fifth permitted difference, how long a run takes, needs no rule: no
+// One permitted difference, how long a run takes, needs no rule: no
 // output records it.
 
 import { TOOL } from '../../src/name.ts';
@@ -100,13 +100,6 @@ export const rules: Rule[] = [
           '$1<languages>$2',
         ),
     ),
-  },
-  // 4. A workspace whose nearest manifest is Go's, Python's, Swift's or a
-  // JVM build's may have its root elsewhere.
-  {
-    name: 'foreign-root',
-    applies: (kase) => kase.tags?.includes('foreign-root') ?? false,
-    apply: onStreams((text) => text.replace(/( workspace found in )`[^`\n]*`/, '$1`<root>`')),
   },
 ];
 

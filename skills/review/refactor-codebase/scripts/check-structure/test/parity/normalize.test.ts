@@ -7,7 +7,6 @@ import type { Outputs } from './oracle.ts';
 
 const plain: Case = { id: 'plain', fixture: 'clean', args: [] };
 const dropped: Case = { ...plain, tags: ['dropped'] };
-const foreign: Case = { ...plain, tags: ['foreign-root'] };
 
 const out = (fields: Partial<Outputs>): Outputs => ({ exit: 0, stdout: '', stderr: '', ...fields });
 
@@ -23,7 +22,6 @@ test('every rule has a test below', () => {
     'allow-header',
     'dropped-surface',
     'fixed-note',
-    'foreign-root',
     'language-list',
     'message-prefix',
     'producer',
@@ -118,20 +116,6 @@ test('dropped-surface: whatever the oracle does, the port rejects the argument a
   );
   // Elsewhere the same outputs stay apart.
   assert.notDeepEqual(normalize(out({ exit: 0 }), plain, 'oracle'), normalize(out({ exit: 2, stderr: unexpected }), plain, 'port'));
-});
-
-test('foreign-root: a case tagged so may find its workspace root elsewhere', () => {
-  const none = (root: string) => `check-structure: no rust or typescript workspace found in \`${root}\`\n`;
-  permits(
-    foreign,
-    { exit: 2, stderr: none('<workspace>/gosvc') },
-    { exit: 2, stderr: none('<workspace>') },
-    { exit: 1, stderr: none('<workspace>') },
-  );
-  assert.notDeepEqual(
-    normalize(out({ stderr: none('<workspace>/gosvc') }), plain, 'oracle'),
-    normalize(out({ stderr: none('<workspace>') }), plain, 'port'),
-  );
 });
 
 test('the rules cover every place a golden names the oracle', () => {

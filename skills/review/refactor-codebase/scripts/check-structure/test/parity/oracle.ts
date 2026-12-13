@@ -3,7 +3,7 @@
 
 import { spawn } from 'node:child_process';
 import { mkdir, readFile, rm } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type Case, defaultModes, type Mode } from './corpus.ts';
 
@@ -15,14 +15,18 @@ export type Outputs = { exit: number; stdout: string; stderr: string; ir?: strin
 /** A case's outputs, one run per mode. */
 export type Recording = Partial<Record<Mode, Outputs>>;
 
-export type Runner = (workspace: string, args: string[], env?: Record<string, string>) => Promise<Outputs>;
+/** Runs in `workspace` with `args`. `scratch`, a path from the workspace,
+ * holds the run's empty home. */
+export type Runner = (workspace: string, args: string[], scratch: string, env?: Record<string, string>) => Promise<Outputs>;
 
-/** A part of the port that a later slice provides. */
-export class NotImplemented extends Error {}
+/** Where a case's runs write and keep their home: beside the workspace, so the
+ * goldens record the same paths wherever the case is materialized. */
+export const BESIDE = '..';
 
-/** Where the `ir` and `allow` modes write, beside the workspace. */
-export const IR_OUT = '../out.ir';
-export const ALLOW_OUT = '../out.allow';
+/** Where the `ir` and `allow` modes write, in `scratch`. */
+export function outPaths(scratch: string): { ir: string; allow: string } {
+  return { ir: join(scratch, 'out.ir'), allow: join(scratch, 'out.allow') };
+}
 
 /** What stands for the workspace's absolute path in output, which differs on
  * every run. */
@@ -35,44 +39,46 @@ export function oracleBinary(): string | undefined {
   return process.env.CHECK_STRUCTURE_ORACLE || undefined;
 }
 
-export const runOracle: Runner = (workspace, args, env) => {
+export const runOracle: Runner = (workspace, args, scratch, env) => {
   const binary = oracleBinary();
   if (binary === undefined) throw new Error('set CHECK_STRUCTURE_ORACLE to the oracle binary');
-  return run(binary, [], workspace, args, env);
+  return run(binary, [], workspace, args, scratch, env);
 };
 
-export const runPort: Runner = (workspace, args, env) => {
-  return run(process.execPath, [LAUNCHER], workspace, args, env);
+export const runPort: Runner = (workspace, args, scratch, env) => {
+  return run(process.execPath, [LAUNCHER], workspace, args, scratch, env);
 };
 
-export function modeArgs(mode: Mode, args: string[]): string[] {
+/** `args` as `mode` runs them, writing into `scratch`. */
+export function modeArgs(mode: Mode, args: string[], scratch: string): string[] {
   switch (mode) {
     case 'ir':
-      return [...args, '--write-ir', IR_OUT];
+      return [...args, '--write-ir', outPaths(scratch).ir];
     case 'text':
       return args;
     case 'json':
       return [...args, '--json'];
     case 'allow':
-      return [...args, '--update-allow', ALLOW_OUT];
+      return [...args, '--update-allow', outPaths(scratch).allow];
   }
 }
 
-/** Runs each of `kase`'s modes in turn in `workspace`. */
-export async function runCase(kase: Case, workspace: string, runner: Runner): Promise<Recording> {
+/** Runs each of `kase`'s modes in turn in `workspace`, writing into
+ * `scratch`. */
+export async function runCase(kase: Case, workspace: string, runner: Runner, scratch = BESIDE): Promise<Recording> {
   const recording: Recording = {};
-  for (const mode of defaultModes(kase)) recording[mode] = await runner(workspace, modeArgs(mode, kase.args), kase.env);
+  for (const mode of defaultModes(kase)) {
+    recording[mode] = await runner(workspace, modeArgs(mode, kase.args, scratch), scratch, kase.env);
+  }
   return recording;
 }
 
 /**
  * The environment of every run: nothing from the caller's but `PATH`, so a
- * `RUSTFLAGS` or `NO_COLOR` there changes nothing, and an empty home, so no
+ * `RUSTFLAGS` or `NO_COLOR` there changes nothing, and `home`, empty, so no
  * global git configuration or ignore file is read.
  */
-async function environment(workspace: string, extra: Record<string, string> = {}): Promise<NodeJS.ProcessEnv> {
-  const home = join(dirname(workspace), 'home');
-  await mkdir(home, { recursive: true });
+function environment(home: string, extra: Record<string, string> = {}): NodeJS.ProcessEnv {
   return {
     PATH: process.env.PATH ?? '',
     HOME: home,
@@ -97,14 +103,17 @@ async function run(
   prefix: string[],
   workspace: string,
   args: string[],
+  scratch: string,
   env: Record<string, string> | undefined,
 ): Promise<Outputs> {
   // A file an earlier run wrote must not pass for this run's.
   const writes = ['--write-ir', '--update-allow'].map((flag) => flagValue(args, flag));
   for (const path of writes) if (path !== undefined) await rm(resolve(workspace, path), { force: true });
+  const home = resolve(workspace, scratch, 'home');
+  await mkdir(home, { recursive: true });
   const child = spawn(program, [...prefix, ...args], {
     cwd: workspace,
-    env: await environment(workspace, env),
+    env: environment(home, env),
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   const stdout: Buffer[] = [];

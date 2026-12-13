@@ -30,9 +30,8 @@ export type Case = {
    * - `host`: depends on the machine it runs on, so it is compared live and
    *   never recorded.
    * - `dropped`: uses surface the port leaves out; only the exit code compares.
-   * - `foreign-root`: its nearest manifest is a Go, Python, Swift or JVM one.
    */
-  tags?: ('host' | 'dropped' | 'foreign-root')[];
+  tags?: ('host' | 'dropped')[];
 };
 
 /** Where a case's allow file is written, beside the workspace, which is the

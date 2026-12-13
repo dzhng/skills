@@ -40,7 +40,7 @@ layout matches upstream's: root, members, `exclude`, bins, tests, benches,
 ## Probe
 
 - `node dev/walk.ts <dir>`
-- `node dev/layout.ts <dir> --lang rust [--target …] [-F …]`
+- In `<dir>`: `node check-structure.mjs --lang rust [--target …] [-F …] --write-ir <out.ir>`
 
 ## Gate
 

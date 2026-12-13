@@ -24,7 +24,7 @@ flags and lines.
 
 ## Probe
 
-- `node dev/layout.ts <dir> --lang ts`
+- In `<dir>`: `node check-structure.mjs --lang ts --write-ir <out.ir>`
 - `node dev/resolve.ts <file> <specifier>`
 
 ## Gate
