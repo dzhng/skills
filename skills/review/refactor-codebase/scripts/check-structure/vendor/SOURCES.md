@@ -1,16 +1,20 @@
 # Vendored files
 
 Each file is copied unchanged from the source named here. The tests check every
-sha256 below.
+sha256 below, and that every vendored file but our own (below) has a row.
 
 | File | Source | sha256 |
 |---|---|---|
 | `web-tree-sitter/tree-sitter.js` | npm `web-tree-sitter@0.25.10` | `d4fc466df6358055253bc4cdaab23cdf84fe00741fa5a4ff56506c06c533da42` |
 | `web-tree-sitter/tree-sitter.wasm` | built from `tree-sitter/tree-sitter` v0.25.10 with `utf8-input.patch` (see below) | `eeb431aac050caf26f59e086a147dadf12381e62f585cc96a62c0e5fa9fca613` |
 | `web-tree-sitter/web-tree-sitter.d.ts` | npm `web-tree-sitter@0.25.10` | `6b399f896607ce2567b6fb2fe5e0b9fb703b900add968c818c4018caa338af16` |
+| `web-tree-sitter/package.json` | npm `web-tree-sitter@0.25.10` | `6636903505f3a3739fa8f11d6de7264cf3cc0ae6e0c2e2aec0f079656899cc06` |
+| `web-tree-sitter/LICENSE` | npm `web-tree-sitter@0.25.10` | `5f9cf9fb6acb1972b35ae29119ce563bb60ec097656bc4b69b9bac2d04c7a147` |
 | `grammars/tree-sitter-rust.wasm` | GitHub release `tree-sitter/tree-sitter-rust` v0.24.2 | `24c89bd9252255e4aebbcbd7d2d308bd92c86dd95a130fdc80efa49577b8d738` |
 | `grammars/tree-sitter-typescript.wasm` | npm `tree-sitter-typescript@0.23.2` | `778025db5a8be0e70f8ccc3671e486dfeddd048c25d9e8a70c26de2e1bf6f97d` |
 | `grammars/tree-sitter-tsx.wasm` | npm `tree-sitter-typescript@0.23.2` | `79e5da75ea62855a0cd67177685f0164eac87d5f630b3cbe1e0a099751ad30f8` |
+| `grammars/LICENSE-tree-sitter-rust` | `LICENSE` at the `tree-sitter/tree-sitter-rust` v0.24.2 tag | `31d5b6f4243d5c7c6e1c4ebbbb9f6407bd1457a08bcc4f706521710341acba36` |
+| `grammars/LICENSE-tree-sitter-typescript` | npm `tree-sitter-typescript@0.23.2` | `49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559` |
 | `ignore/LICENSE-MIT` | npm `ignore@7.0.5` | `9c94db23dc4b1e9aaee5d195668b916afc71efed54af226b66cf0ccc4389c1c0` |
 | `ignore/index.d.ts` | npm `ignore@7.0.5` | `8b61608c154f87e13c88b21b5208a3acb906ddcee5e3001f3b27ef13703b61e8` |
 | `ignore/index.js` | npm `ignore@7.0.5` | `56e047fefe8e36a8a1529b31e2992314006372bd271703d9d62ba4b5d5777340` |

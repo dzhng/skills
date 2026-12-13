@@ -1,20 +1,27 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import type { Node } from '../../vendor/web-tree-sitter/tree-sitter.js';
 import { type Grammar, loadParsers, SourceText } from './grammars.ts';
 import { runInWorker } from './host.ts';
 
 const vendor = new URL('../../vendor/', import.meta.url);
+const FIXTURES = new URL('../../test/fixtures/upstream/fixtures/', import.meta.url);
 
-test('every vendored file matches the sha256 recorded in SOURCES.md', () => {
+/** The files in `vendor/` that are ours, not copied from a source. */
+const OURS = ['SOURCES.md', 'web-tree-sitter/tree-sitter.d.ts', 'web-tree-sitter/utf8-input.patch'];
+
+test('every vendored file has a row in SOURCES.md, and matches its sha256', () => {
   const sources = readFileSync(new URL('SOURCES.md', vendor), 'utf8');
-  const rows = [...sources.matchAll(/^\| `([^`]+)` \|.*\| `([0-9a-f]{64})` \|$/gm)];
-  assert.ok(rows.length >= 5, 'SOURCES.md lists the vendored files');
-  for (const [, path, sha] of rows) {
-    const digest = createHash('sha256').update(readFileSync(new URL(path!, vendor))).digest('hex');
+  const rows = new Map([...sources.matchAll(/^\| `([^`]+)` \|.*\| `([0-9a-f]{64})` \|$/gm)].map(([, path, sha]) => [path!, sha!]));
+  const root = fileURLToPath(vendor);
+  const vendored = files(root).map((path) => relative(root, path).split(sep).join('/')).filter((path) => !OURS.includes(path));
+  assert.deepEqual([...rows.keys()].sort(), vendored.sort());
+  for (const [path, sha] of rows) {
+    const digest = createHash('sha256').update(readFileSync(new URL(path, vendor))).digest('hex');
     assert.equal(digest, sha, path);
   }
 });
@@ -67,16 +74,13 @@ test('an expression 5,000 terms deep is walked to its end on the worker stack', 
   assert.equal(await runInWorker(walk, ['typescript', '5000']), 0);
 });
 
-// Upstream's fixtures are copied in by slice 02; until then they are read from
-// an upstream checkout when one is named.
-const upstream = process.env.CHECK_STRUCTURE_UPSTREAM;
-test('upstream fixture sources parse without errors', { skip: upstream ? false : 'CHECK_STRUCTURE_UPSTREAM is not set' }, async () => {
+test('upstream fixture sources parse without errors', async () => {
   const parsers = await loadParsers();
   const grammarOf = (path: string): Grammar | undefined =>
     path.endsWith('.rs') ? 'rust' : /\.(tsx|jsx)$/.test(path) ? 'tsx' : /\.(ts|mts|cts|js|mjs|cjs)$/.test(path) ? 'typescript' : undefined;
   let parsed = 0;
   for (const fixture of ['clean', 'typescript', 'tangle', 'field_leak']) {
-    for (const path of files(join(upstream!, 'tests/fixtures', fixture))) {
+    for (const path of files(fileURLToPath(new URL(fixture, FIXTURES)))) {
       const grammar = grammarOf(path);
       if (!grammar) continue;
       const tree = parsers.parse(grammar, new SourceText(readFileSync(path, 'utf8')));
