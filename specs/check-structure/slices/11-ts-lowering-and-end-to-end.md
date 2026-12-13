@@ -1,0 +1,33 @@
+# 11: TS lowering, and the TS end to end
+
+**Contract:** TS, TSX, JS and JSX files lower and bind to upstream's exact IR.
+TS-only and mixed workspaces work end to end, with languages detected by
+default.
+
+## Seam
+
+- `src/lang/typescript/lower/*`: `lowerTypeScript(file, source, cfg, parsers): Lowered`.
+- `src/lang/typescript/{imports,frontend}.ts`.
+- Upstream uses `byte_range()` as map keys in TS lowering
+  (`lower/mod.rs:382–440`). Here those keys become `startIndex:endIndex`.
+
+## Probe
+
+- `node dev/lower.ts <file.ts>`
+- From this repo's root: `node skills/review/refactor-codebase/scripts/check-structure/check-structure.mjs --json`
+  lists the same 5 diagnostics as the oracle.
+
+## Gate
+
+- Port:
+  - `typescript/lower/tests.rs` (14)
+  - `analysis/lang/tests/typescript.rs` on real source
+  - the TS end-to-end tests:
+    - the TS workspace's cycles, tangles and leaks;
+    - array mutation;
+    - the fake clock;
+    - `mixed`, covering both languages and `--lang`;
+    - the TS half of time-in-test.
+- **L3, L4 and L5** on `typescript`, `mixed`, and every TS scenario case.
+- **Live L4 and L5** on this repo and on `video/`.
+- The 5,000-term TS expression runs end to end.
