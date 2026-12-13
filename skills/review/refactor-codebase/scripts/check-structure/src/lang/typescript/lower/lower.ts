@@ -19,12 +19,13 @@ import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import { type DefKind, type IrNode, type IrType, newDef, newNode, type Param, withChildren } from '../../../ir/model.ts';
 import { type Binding, type Lowered, newLowered, unasked } from '../../../lower/lowered.ts';
 import { type Parsers, SourceText } from '../../../parse/grammars.ts';
+import { hasChild, text } from '../../../parse/node.ts';
 import { lineCount } from '../../../util/text.ts';
 import type { DiscoveredFile } from '../../../workspace/layout.ts';
 import { CodeLowerer } from './expr.ts';
 import { lowerImports } from './imports.ts';
 import { isFunction } from './scope.ts';
-import { allOf, children, hasToken, line, propertyName, text } from './syntax.ts';
+import { allOf, children, line, propertyName } from './syntax.ts';
 import { applied } from './types.ts';
 
 /** What a declaration that is a def may be. */
@@ -93,7 +94,7 @@ function exportFlags(node: Node): [boolean, boolean] {
         current = parent;
         break;
       case 'export_statement':
-        return [true, hasToken(parent, 'default')];
+        return [true, hasChild(parent, 'default')];
       default:
         return [false, false];
     }
@@ -102,7 +103,7 @@ function exportFlags(node: Node): [boolean, boolean] {
 
 /** `constructor(private items: Item[])`: a parameter that is a field. */
 function isParameterField(node: Node): boolean {
-  return hasToken(node, 'accessibility_modifier') || hasToken(node, 'readonly');
+  return hasChild(node, 'accessibility_modifier') || hasChild(node, 'readonly');
 }
 
 /** What a decl holds, gathered before it is written in. */
@@ -465,7 +466,7 @@ class Lowerer extends CodeLowerer {
   private functionContents(index: number, node: Node): Contents {
     const contents = noContents();
     const method = this.out.decls[index]!.parent !== undefined;
-    if (method && !hasToken(node, 'static')) {
+    if (method && !hasChild(node, 'static')) {
       contents.params.push({ name: 'this', ty: undefined, receiver: true, passing: 'object', default: undefined });
     }
     const [params, written] = this.parameters(node);

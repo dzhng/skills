@@ -12,9 +12,8 @@
 // they are written on. What `#[cfg(..)]` leaves out of the build is left out
 // here.
 
-import type { Node, Tree } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
+import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import {
-  type DefKind,
   type IrNode,
   type IrType,
   type Param,
@@ -28,23 +27,14 @@ import {
 } from '../../../ir/model.ts';
 import { ASK, type Decl, type ImportKind, type Lowered, newLowered, type Scope, unasked } from '../../../lower/lowered.ts';
 import { type Parsers, SourceText } from '../../../parse/grammars.ts';
+import { allChildren, namedChildren } from '../../../parse/node.ts';
 import { lineCount, rustTrim } from '../../../util/text.ts';
 import type { Configuration } from '../../../workspace/configuration.ts';
 import type { DiscoveredFile } from '../../../workspace/layout.ts';
-import {
-  attributesOf,
-  built,
-  CfgContext,
-  featuresForFile,
-  innerAttributesOf,
-  marksTest,
-  ofAttrs,
-  parseAttr,
-} from '../cfg.ts';
+import { attributesOf, built, CfgContext, featuresForFile, innerAttributesOf, marksTest, ofAttrs, parseAttr } from '../cfg.ts';
 import { isTestModule } from '../discovery.ts';
-import { expr, pathName } from './expr.ts';
-import { scanLocals } from './locals.ts';
-import { bounds, exprPath, ty } from './types.ts';
+import { LocalReader } from './locals.ts';
+import { defKind } from './syntax.ts';
 
 /** `file`, whose text is `source`, lowered. */
 export function lower(file: DiscoveredFile, source: string, configuration: Configuration, parsers: Parsers): Lowered {
@@ -62,49 +52,19 @@ export function lower(file: DiscoveredFile, source: string, configuration: Confi
 }
 
 /** Where the code being lowered is written. */
-export type At = {
+type At = {
   scope: Scope;
   /** It is test code. */
   test: boolean;
 };
 
-export class Lowerer {
-  readonly source: SourceText;
-  readonly context: CfgContext;
+class Lowerer extends LocalReader {
   readonly out: Lowered;
-  readonly parsers: Parsers;
   at: At = { scope: 'file', test: false };
-  /** What the def being lowered calls its locals: its parameters, and every
-   * name a pattern in it binds, wherever in it. */
-  locals = new Set<string>();
-  /** Offset and rows of the text being read: a macro's arguments. */
-  offset = 0;
-  lineOffset = 0;
-  /** Reading a macro's arguments: nothing there is an item or an import. */
-  inMacro = false;
-  /** Lowering a value for a binding, not for the body: nothing found is kept
-   * but the node. */
-  dry = false;
 
   constructor(source: SourceText, context: CfgContext, out: Lowered, parsers: Parsers) {
-    this.source = source;
-    this.context = context;
+    super(source, context, parsers);
     this.out = out;
-    this.parsers = parsers;
-  }
-
-  /** The text of `node`, in the text being read. */
-  text(node: Node): string {
-    return this.source.slice(this.offset + node.startIndex, this.offset + node.endIndex);
-  }
-
-  line(node: Node): number {
-    return node.startPosition.row + 1 + this.lineOffset;
-  }
-
-  /** Whether `#[cfg(..)]` on `node` leaves it in the build. */
-  built(node: Node): boolean {
-    return built(ofAttrs(attributesOf(node, this.source), this.context));
   }
 
   /** Whether `node` is test code by its own attributes or, for a module, its
@@ -112,23 +72,6 @@ export class Lowerer {
   markedTest(node: Node, name: string | undefined): boolean {
     const attributes = attributesOf(node, this.source);
     return (name !== undefined && isTestModule(name)) || marksTest(attributes, this.context);
-  }
-
-  /** The named children of `node` that are code: comments and attributes left
-   * out, and so is what `#[cfg(..)]` leaves out of the build. */
-  children(node: Node): Node[] {
-    return namedChildren(node).filter(
-      (child) =>
-        child.type !== 'line_comment' &&
-        child.type !== 'block_comment' &&
-        child.type !== 'attribute_item' &&
-        (this.inMacro || this.built(child)),
-    );
-  }
-
-  /** `text` parsed on its own, for a macro's arguments. */
-  parse(text: string): Tree {
-    return this.parsers.parse('rust', new SourceText(text));
   }
 
   file(root: Node): void {
@@ -164,7 +107,7 @@ export class Lowerer {
       } else if (defKind(kind) !== undefined) {
         this.decl(child, parent);
       } else {
-        body.push(expr(this, child));
+        body.push(this.expr(child));
       }
     }
   }
@@ -213,7 +156,7 @@ export class Lowerer {
     // by the code around it.
     let savedLocals: Set<string> | undefined;
     if (kind !== 'impl') {
-      const [locals, bindings] = scanLocals(this, node);
+      const [locals, bindings] = this.scanLocals(node);
       this.out.decls[index]!.bindings = bindings;
       savedLocals = this.locals;
       this.locals = locals;
@@ -226,15 +169,15 @@ export class Lowerer {
 
   /** What each kind of def says beyond its name. */
   private fill(node: Node, index: number, parent: number | undefined): void {
-    this.out.decls[index]!.def.bounds = bounds(this, node);
+    this.out.decls[index]!.def.bounds = this.bounds(node);
     switch (node.type) {
       case 'function_item':
       case 'function_signature_item': {
         const params = this.params(node);
         const returnType = node.childForFieldName('return_type');
-        const returned = returnType === null ? undefined : ty(this, returnType);
+        const returned = returnType === null ? undefined : this.ty(returnType);
         const bodyNode = node.childForFieldName('body');
-        const body = bodyNode === null ? undefined : expr(this, bodyNode);
+        const body = bodyNode === null ? undefined : this.expr(bodyNode);
         const decl = this.out.decls[index]!;
         decl.def.params = params;
         decl.def.ty = returned;
@@ -261,7 +204,7 @@ export class Lowerer {
         const body = node.childForFieldName('body');
         if (body !== null) this.fields(body, index);
         const valueNode = node.childForFieldName('value');
-        const value = valueNode === null ? undefined : expr(this, valueNode);
+        const value = valueNode === null ? undefined : this.expr(valueNode);
         this.out.decls[index]!.def.body = value;
         break;
       }
@@ -270,9 +213,9 @@ export class Lowerer {
         break;
       case 'impl_item': {
         const typeNode = node.childForFieldName('type');
-        const target = typeNode === null ? undefined : ty(this, typeNode);
+        const target = typeNode === null ? undefined : this.ty(typeNode);
         const traitNode = node.childForFieldName('trait');
-        const implemented = traitNode === null ? undefined : ty(this, traitNode);
+        const implemented = traitNode === null ? undefined : this.ty(traitNode);
         const decl = this.out.decls[index]!;
         decl.traitImpl = implemented !== undefined;
         decl.def.ty = target;
@@ -286,9 +229,9 @@ export class Lowerer {
       case 'static_item':
       case 'field_declaration': {
         const typeNode = node.childForFieldName('type');
-        const written = typeNode === null ? undefined : ty(this, typeNode);
+        const written = typeNode === null ? undefined : this.ty(typeNode);
         const valueNode = node.childForFieldName('value');
-        const value = valueNode === null ? undefined : expr(this, valueNode);
+        const value = valueNode === null ? undefined : this.expr(valueNode);
         const decl = this.out.decls[index]!;
         decl.def.ty = written;
         decl.def.body = value;
@@ -348,7 +291,7 @@ export class Lowerer {
       def.line = this.line(child);
       def.test = this.at.test;
       def.exported = exported;
-      def.ty = ty(this, child);
+      def.ty = this.ty(child);
       this.out.decls.push(newDecl(this.at.scope, owner, String(index), def));
       index += 1;
       exported = false;
@@ -368,7 +311,7 @@ export class Lowerer {
         const pattern = child.childForFieldName('pattern');
         const name = pattern === null ? '' : this.patternName(pattern);
         const typeNode = child.childForFieldName('type');
-        const written = typeNode === null ? undefined : ty(this, typeNode);
+        const written = typeNode === null ? undefined : this.ty(typeNode);
         params.push({
           name,
           ty: written,
@@ -397,26 +340,6 @@ export class Lowerer {
     return written;
   }
 
-  /** The name a parameter's pattern binds; the pattern's text when it binds
-   * more than a name. */
-  patternName(node: Node): string {
-    switch (node.type) {
-      case 'identifier':
-      case 'self':
-      case 'metavariable':
-        return this.text(node);
-      case 'mut_pattern':
-      case 'ref_pattern':
-      case 'captured_pattern':
-      case 'reference_pattern': {
-        const inner = namedChildren(node)[0];
-        return inner === undefined ? rustTrim(this.text(node)) : this.patternName(inner);
-      }
-      default:
-        return rustTrim(this.text(node));
-    }
-  }
-
   /** The attributes written on `node`, each a node: `#[tokio::test]` is a
    * `name`, `#[serde(rename = "id")]` a `call` of its path with each of its
    * arguments as written. A visibility with a path is one too. */
@@ -436,7 +359,7 @@ export class Lowerer {
     if (visibility !== undefined) {
       const paths = namedChildren(visibility)
         .filter((child) => child.type === 'scoped_identifier')
-        .map((path) => pathName(this, path, true));
+        .map((path) => this.pathName(path, true));
       if (paths.length > 0) annotations.push(withChildren(namedNode('other', this.line(visibility), 'pub'), paths));
     }
     return annotations;
@@ -480,7 +403,7 @@ export class Lowerer {
       case 'scoped_use_list': {
         const path = prefix;
         const node = clause.childForFieldName('path');
-        if (node !== null) path.push(...exprPath(this, node));
+        if (node !== null) path.push(...this.exprPath(node));
         const list = clause.childForFieldName('list');
         if (list !== null) this.flattenUse(list, path, reexport);
         break;
@@ -489,7 +412,7 @@ export class Lowerer {
         const node = clause.childForFieldName('path');
         const aliasNode = clause.childForFieldName('alias');
         if (node === null || aliasNode === null) return;
-        const path = [...prefix, ...exprPath(this, node)];
+        const path = [...prefix, ...this.exprPath(node)];
         const alias = this.text(aliasNode);
         const leaf = path.at(-1) ?? '';
         let kind: ImportKind;
@@ -505,7 +428,7 @@ export class Lowerer {
       case 'use_wildcard': {
         const path = prefix;
         const node = clause.namedChild(0);
-        if (node !== null) path.push(...exprPath(this, node));
+        if (node !== null) path.push(...this.exprPath(node));
         this.pushImport(path, { kind: 'glob' }, reexport);
         break;
       }
@@ -515,7 +438,7 @@ export class Lowerer {
       case 'crate':
       case 'scoped_identifier':
       case 'scoped_type_identifier': {
-        const path = [...prefix, ...exprPath(this, clause)];
+        const path = [...prefix, ...this.exprPath(clause)];
         const leaf = path.at(-1) ?? '';
         let alias: string;
         if (leaf === 'self') {
@@ -548,48 +471,6 @@ function newDecl(scope: Scope, parent: number | undefined, name: string, def: De
     bindings: [],
     supertypes: [],
   };
-}
-
-/** The kind of def an item of this syntax is. */
-export function defKind(kind: string): DefKind | undefined {
-  switch (kind) {
-    case 'struct_item':
-    case 'union_item':
-    case 'enum_item':
-    case 'trait_item':
-    case 'type_item':
-    case 'associated_type':
-      return 'type';
-    case 'impl_item':
-      return 'impl';
-    case 'function_item':
-    case 'function_signature_item':
-      return 'function';
-    case 'const_item':
-    case 'static_item':
-      return 'constant';
-    case 'enum_variant':
-      return 'variant';
-    case 'field_declaration':
-      return 'field';
-    default:
-      return undefined;
-  }
-}
-
-/** Every named child of `node`. */
-export function namedChildren(node: Node): Node[] {
-  return node.namedChildren.filter((child): child is Node => child !== null);
-}
-
-/** Every child of `node`, named or not. */
-export function allChildren(node: Node): Node[] {
-  return node.children.filter((child): child is Node => child !== null);
-}
-
-/** Whether two nodes are the same node of one tree. */
-export function same(a: Node | null | undefined, b: Node | null | undefined): boolean {
-  return a != null && b != null && a.equals(b);
 }
 
 /** Whether `node` is written with a visibility: `pub`, `pub(crate)`. */

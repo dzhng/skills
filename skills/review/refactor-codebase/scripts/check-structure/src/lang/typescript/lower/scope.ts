@@ -8,7 +8,8 @@
 
 import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import type { SourceText } from '../../../parse/grammars.ts';
-import { children, text } from './syntax.ts';
+import { text } from '../../../parse/node.ts';
+import { children } from './syntax.ts';
 
 /** What makes a scope of locals. */
 const FUNCTIONS = [

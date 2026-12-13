@@ -304,10 +304,10 @@ function packageModules(
   const context = new CfgContext(configuration, features);
   const walker = new Walker(layout, root, pkg, context, parsers);
   for (const target of spec.roots) {
-    const walked = walker.layout.files.length;
+    const walked = layout.files.length;
     walker.walkRoot(target);
     if (target.target === 'bench') {
-      for (const file of walker.layout.files.slice(walked)) walker.layout.benchmarks.add(file.relPath);
+      for (const file of layout.files.slice(walked)) layout.benchmarks.add(file.relPath);
     }
   }
   walker.finish();
@@ -316,7 +316,7 @@ function packageModules(
 type BuildFlags = { normal: boolean; test: boolean };
 
 class Walker {
-  readonly layout: WorkspaceLayout;
+  private readonly layout: WorkspaceLayout;
   private readonly root: string;
   private readonly pkg: NodeId;
   private readonly context: CfgContext;

@@ -5,7 +5,8 @@
 import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import type { Import, ImportKind, Lowered } from '../../../lower/lowered.ts';
 import type { SourceText } from '../../../parse/grammars.ts';
-import { allOf, children, propertyName, stringValue, text } from './syntax.ts';
+import { text } from '../../../parse/node.ts';
+import { allOf, children, propertyName, stringValue } from './syntax.ts';
 
 type Found = [number, Import][];
 

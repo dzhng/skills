@@ -77,14 +77,9 @@ function validate(glob: Uint8Array): boolean {
 
 function globMatchInternal(glob: Uint8Array, path: Uint8Array): [boolean, boolean] {
   const state = new State();
-  let negated = false;
-  while (state.globIndex < glob.length && glob[state.globIndex] === BANG) {
-    negated = !negated;
-    state.globIndex += 1;
-  }
+  const [negated, matchStart] = state.skipNegations(glob);
   const braceStack: BraceStack = [];
   const invalid: Invalid = { pattern: false };
-  const matchStart = state.globIndex;
   const matched = state.globMatchFrom(glob, path, matchStart, braceStack, invalid);
   if (negated && !matched && !invalid.pattern && !validate(glob)) return [false, true];
   return [negated !== matched, invalid.pattern];
@@ -153,6 +148,17 @@ class State {
     this.globIndex = this.wildcard.globIndex;
     this.pathIndex = this.wildcard.pathIndex;
     this.braceDepth = this.wildcard.braceDepth;
+  }
+
+  /** Steps past the pattern's leading `!`s: whether they negate it, and where
+   * the rest of it starts. */
+  skipNegations(glob: Uint8Array): [boolean, number] {
+    let negated = false;
+    while (this.globIndex < glob.length && glob[this.globIndex] === BANG) {
+      negated = !negated;
+      this.globIndex += 1;
+    }
+    return [negated, this.globIndex];
   }
 
   skipGlobstars(glob: Uint8Array): void {

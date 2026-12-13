@@ -15,8 +15,9 @@ import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import { formed, type IrNode, type IrType, namedNode, newType, shared, withChildren } from '../../../ir/model.ts';
 import { ASK } from '../../../lower/lowered.ts';
 import type { SourceText } from '../../../parse/grammars.ts';
+import { text } from '../../../parse/node.ts';
 import { rustTrim } from '../../../util/text.ts';
-import { children, line, text } from './syntax.ts';
+import { children, line } from './syntax.ts';
 
 /** Kinds that hold a type and say nothing else of it. */
 const ANNOTATIONS = [

@@ -17,9 +17,10 @@ import {
 } from '../../../ir/model.ts';
 import { ASK } from '../../../lower/lowered.ts';
 import type { SourceText } from '../../../parse/grammars.ts';
+import { same, text } from '../../../parse/node.ts';
 import { isAlphanumeric, rustTrim } from '../../../util/text.ts';
 import { Scopes } from './scope.ts';
-import { children, line, propertyName, same, text } from './syntax.ts';
+import { children, line, propertyName } from './syntax.ts';
 import { applied, isType, TypeReader } from './types.ts';
 
 /** Where an identifier is written. */

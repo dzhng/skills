@@ -8,6 +8,7 @@
 
 import type { Node } from '../../../vendor/web-tree-sitter/tree-sitter.js';
 import type { SourceText } from '../../parse/grammars.ts';
+import { text } from '../../parse/node.ts';
 import { compareBytes, SortedMap, SortedSet } from '../../util/order.ts';
 import { readToStringOk, isFile } from '../../util/io.ts';
 import { asciiLower, rustTrim, splitWhitespace } from '../../util/text.ts';
@@ -235,11 +236,6 @@ export function pathOf(attrs: readonly Attr[], ctx: CfgContext): string | undefi
   return undefined;
 }
 
-/** The text of `node` in `source`, read at the node's own place. */
-function textIn(node: Node, source: SourceText): string {
-  return source.slice(node.startIndex, node.endIndex);
-}
-
 /** The inner attributes (`#![..]`) at the top of a file or inline module
  * body. */
 export function innerAttributesOf(node: Node, source: SourceText): Attr[] {
@@ -249,7 +245,7 @@ export function innerAttributesOf(node: Node, source: SourceText): Attr[] {
     const kind = child.type;
     if (kind === 'inner_attribute_item') {
       const inner = child.namedChild(0);
-      const attr = inner === null ? undefined : parseAttr(textIn(inner, source));
+      const attr = inner === null ? undefined : parseAttr(text(source, inner));
       if (attr !== undefined) attributes.push(attr);
     } else if (kind !== 'line_comment' && kind !== 'block_comment') {
       break;
@@ -265,7 +261,7 @@ export function attributesOf(node: Node, source: SourceText): Attr[] {
     const kind = current.type;
     if (kind === 'attribute_item') {
       const inner = current.namedChild(0);
-      const attr = inner === null ? undefined : parseAttr(textIn(inner, source));
+      const attr = inner === null ? undefined : parseAttr(text(source, inner));
       if (attr !== undefined) attributes.push(attr);
     } else if (kind !== 'line_comment' && kind !== 'block_comment') {
       break;
