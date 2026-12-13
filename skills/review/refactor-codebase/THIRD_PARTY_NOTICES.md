@@ -22,6 +22,19 @@ here (under `scripts/check-structure/`):
 - `src/tree.rs` → `src/model/tree.ts`
 - `src/language.rs` (Rust and TypeScript only) → `src/model/language.ts`
 - `src/configuration.rs` → `src/workspace/configuration.ts`
+- `src/analysis/` (the Rust and TypeScript tables only, without the
+  Go-only `fresh.rs`) → `src/analysis/`, with `mod.rs` split into
+  `program.ts` and `analyze.ts`, and `lang/mod.rs` → `lang/lang.ts`
+- `src/analysis/tests.rs` (`Sample`) → `test/support/sample.ts`, and its
+  tests → `src/analysis/analyze.test.ts`
+- `src/analysis/lang/tests/` (Rust and TypeScript) →
+  `test/support/lang-uses.ts`, `src/analysis/lang/{rust,typescript}.test.ts`
+- `src/graph/mod.rs`, `src/graph/components.rs` → `src/graph/graph.ts`,
+  `src/graph/components.ts`
+- `src/lint/mod.rs` → `src/lint/diagnostic.ts`, `src/lint/circle.ts`,
+  `src/lint/naming.ts`
+- `src/lint/cycles.rs`, `src/lint/tangles.rs` → `src/lint/cycles.ts`,
+  `src/lint/tangles.ts`
 
 ```
 MIT License

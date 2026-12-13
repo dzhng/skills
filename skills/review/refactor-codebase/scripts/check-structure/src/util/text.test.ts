@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { asciiLower, charCount, decodeLossy, padChars, rustLines, rustTrim, utf8Len } from './text.ts';
+import {
+  asciiLower,
+  charCount,
+  decodeLossy,
+  firstChar,
+  isAlphanumeric,
+  isUppercase,
+  lastChar,
+  padChars,
+  rustLines,
+  rustTrim,
+  splitWhitespace,
+  utf8Len,
+} from './text.ts';
 
 // Expected values were printed by rustc 1.99.
 test('lines split as str::lines does', () => {
@@ -28,4 +41,12 @@ test('ASCII case and byte and char lengths', () => {
   assert.equal(utf8Len('é😀'), 6);
   assert.equal(charCount('é😀'), 2);
   assert.equal(padChars('é', 6), 'é     ');
+});
+
+test('characters are classed by Unicode, as char methods class them', () => {
+  assert.ok(isUppercase('Ä') && !isUppercase('a') && !isUppercase('_'));
+  assert.ok(isAlphanumeric('é') && isAlphanumeric('٣') && !isAlphanumeric('_'));
+  assert.equal(lastChar('a😀'), '😀');
+  assert.equal(firstChar('😀a'), '😀');
+  assert.deepEqual(splitWhitespace(' start_paused =　true '), ['start_paused', '=', 'true']);
 });

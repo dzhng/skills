@@ -83,3 +83,54 @@ export function utf8Len(text: string): number {
 export function padChars(text: string, width: number): string {
   return text + ' '.repeat(Math.max(0, width - charCount(text)));
 }
+
+const UPPERCASE = /^\p{Uppercase}$/u;
+const ALPHABETIC = /^\p{Alphabetic}$/u;
+const ALPHANUMERIC = /^[\p{Alphabetic}\p{N}]$/u;
+
+/** `char::is_uppercase`, of one code point. */
+export function isUppercase(c: string): boolean {
+  return UPPERCASE.test(c);
+}
+
+/** `char::is_alphabetic`, of one code point. */
+export function isAlphabetic(c: string): boolean {
+  return ALPHABETIC.test(c);
+}
+
+/** `char::is_alphanumeric`, of one code point. */
+export function isAlphanumeric(c: string): boolean {
+  return ALPHANUMERIC.test(c);
+}
+
+/** The first code point of `text`, if it has one. */
+export function firstChar(text: string): string | undefined {
+  const point = text.codePointAt(0);
+  return point === undefined ? undefined : String.fromCodePoint(point);
+}
+
+/** The last code point of `text`, if it has one. */
+export function lastChar(text: string): string | undefined {
+  if (text === '') return undefined;
+  const chars = Array.from(text.slice(-2));
+  return chars[chars.length - 1];
+}
+
+/** `str::split_whitespace`. */
+export function splitWhitespace(text: string): string[] {
+  const words: string[] = [];
+  let word = '';
+  for (const c of text) {
+    if (isWhiteSpace(c)) {
+      if (word !== '') words.push(word);
+      word = '';
+    } else word += c;
+  }
+  if (word !== '') words.push(word);
+  return words;
+}
+
+/** `char::is_ascii_alphabetic`. */
+export function isAsciiAlphabetic(c: string): boolean {
+  return /^[A-Za-z]$/.test(c);
+}
