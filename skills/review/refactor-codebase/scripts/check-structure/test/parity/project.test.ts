@@ -37,3 +37,11 @@ test('L2 keeps the files and the package and module defs, in order', () => {
     ['runqueue', 'runqueue::app', 'runqueue::queue', 'runqueue::queue::ring', 'runqueue::sched', 'runqueue::sched::policy', 'runqueue::sched::report'],
   );
 });
+
+test('L3 leaves out the names and forms binding writes, and keeps what lowering writes', () => {
+  const lowered = { kind: 'impl', name: '', file: 'src/a.rs', line: 3, type: { name: 'Option', args: [] } };
+  const bound = { ...lowered, name: 'Ring', symbol: 'p::impl Ring', type: { name: 'Option', symbol: 'std::option::Option', form: 'optional', args: [] } };
+  assert.deepEqual(projectUnbound([bound]), projectUnbound([lowered]));
+  const exported = projectUnbound([{ kind: 'function', name: 'f', exported: true }]);
+  assert.notDeepEqual(exported, projectUnbound([{ kind: 'function', name: 'f' }]));
+});

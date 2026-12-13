@@ -1,6 +1,7 @@
 // What discovery finds of a workspace: its packages and modules, and the files
 // of each, which every frontend adds its language's part to.
 
+import type { Import, Lowered } from '../lower/lowered.ts';
 import type { Language } from '../model/language.ts';
 import { type NodeId, Tree } from '../model/tree.ts';
 import type { Configuration } from './configuration.ts';
@@ -50,7 +51,8 @@ export type ResolvedImport = {
   isGlob: boolean;
 };
 
-/** A language's frontend: it finds the language's part of a workspace. */
+/** A language's frontend: it finds the language's part of a workspace, lowers
+ * its files and says what their imports name. */
 export interface Frontend {
   language(): Language;
   /** Check if `root` contains a project of this language. */
@@ -58,4 +60,9 @@ export interface Frontend {
   /** Populate packages, module hierarchy, and discovered source files into
    * `layout`. Throws an `Error` whose message is the tool's. */
   discover(root: string, configuration: Configuration, layout: WorkspaceLayout): void;
+  /** A file lowered to the IR. */
+  lowerFile(file: DiscoveredFile, source: string, configuration: Configuration): Lowered;
+  /** What a lowered `import`, written in `fromModule` inside `fromFile`, names
+   * in the workspace. */
+  bindImport(layout: WorkspaceLayout, fromFile: DiscoveredFile, fromModule: NodeId, import_: Import): ResolvedImport | undefined;
 }

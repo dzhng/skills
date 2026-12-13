@@ -27,11 +27,19 @@ here (under `scripts/check-structure/`):
 - `src/treesitter/lang/mod.rs` (`WorkspaceLayout`, `DiscoveredFile`,
   `ResolvedImport`, `LanguageFrontend`, `relative_path` and the glob helpers) →
   `src/workspace/layout.ts`, `src/workspace/path.ts`, `src/workspace/glob.ts`
+- `src/treesitter/mod.rs` (`ir`, reading and lowering each file) →
+  `src/workspace/load.ts`
 - `src/treesitter/bind/mod.rs` and `bind/emit.rs` (the files, packages and
-  modules binding writes) → `src/workspace/layout-ir-before-bind.ts`
+  modules binding writes) → `src/lower/ir-before-bind.ts`
+- `src/treesitter/lowered.rs` → `src/lower/lowered.ts`
 - `src/treesitter/lang/rust/cfg.rs` → `src/lang/rust/cfg.ts`
 - `src/treesitter/lang/rust/discovery.rs` → `src/lang/rust/discovery.ts`
-- `src/treesitter/lang/rust/mod.rs` (`RustFrontend`) → `src/lang/rust/frontend.ts`
+- `src/treesitter/lang/rust/mod.rs` (`RustFrontend` and its tests) →
+  `src/lang/rust/frontend.ts`, `src/lang/rust/frontend.test.ts`
+- `src/treesitter/lang/rust/imports.rs` → `src/lang/rust/imports.ts`
+- `src/treesitter/lang/rust/lower/` (`mod.rs`, `expr.rs`, `locals.rs`,
+  `types.rs`, `tests.rs`) → `src/lang/rust/lower/` (`lower.ts`, `expr.ts`,
+  `locals.ts`, `types.ts`, `lower.test.ts`)
 
 ```
 MIT License
