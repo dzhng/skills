@@ -46,8 +46,13 @@ code gets the answer wrong in three ways:
 
    It reports module cycles, tangles, fields used outside their type, shallow
    modules, wide directories, long files and tests on the real clock; exit
-   code 1 means it found some. Add every finding to the list. These are
-   symptoms: list the cause behind each, not a mechanical move that hides it.
+   code 1 means it found some. Each finding is a symptom. Check it against the
+   code, then file it under the cause that explains it, or under Kept with the
+   reason if it is a false positive or the right design. One cause often
+   explains many findings: a struct every caller reaches into, or tests that
+   sleep because nothing reports completion. Never file a finding under a
+   move that would only quiet the check. Done when every finding sits under
+   a cause or under Kept; a pasted dump of findings is not coverage.
 
    To reason across all of it at once, script a skeleton with the function
    bodies stripped and a graph of what imports what, and use git history as
