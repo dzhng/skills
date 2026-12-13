@@ -31,9 +31,8 @@ D=$(mktemp -d) && git clone -q https://github.com/deterministic-machines/deslop-
   && export CHECK_STRUCTURE_ORACLE="$D/r/target/release/deslop-please" CHECK_STRUCTURE_UPSTREAM="$D/r"
 ```
 
-(During planning, a build was at
-`/var/folders/62/pphwbgd15b1b9q7cjgf8m9pm0000gn/T/tmp.qDxFjkCYzA/r`. It is a
-temp dir and may be gone.)
+On the machine this was built on, the checkout and its build are at
+`~/.cache/check-structure/upstream`.
 
 **Checklist**
 
