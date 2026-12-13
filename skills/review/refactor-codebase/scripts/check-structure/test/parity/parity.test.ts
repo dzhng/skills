@@ -9,6 +9,8 @@ import { type Case, corpus } from './corpus.ts';
 import { readGolden } from './golden.ts';
 import { discard, materialize } from './materialize.ts';
 import { NotImplemented, oracleBinary, type Recording, runCase, runOracle, runPort } from './oracle.ts';
+import { oracleIr, portLayoutIr, rustPart } from './frontend.ts';
+import { type IrJson, parseIrJson, projectLayout } from './project.ts';
 
 const recorded = corpus.filter((kase) => !kase.tags?.includes('host'));
 const live = corpus.filter((kase) => kase.tags?.includes('host'));
@@ -56,8 +58,52 @@ test('L1: lints and output from every golden IR', (t) => {
   t.skip('not implemented: run() on an IR loader');
 });
 
-test('L2: the workspace layout of every golden', (t) => {
-  t.skip('not implemented: workspace discovery');
+/** The cases whose golden IR has a Rust part, the part the port reads. */
+function rustCases(): { kase: Case; oracle: IrJson }[] {
+  return recorded.flatMap((kase) => {
+    const ir = readGolden(kase.id).ir?.ir;
+    if (ir === undefined || kase.tags?.includes('dropped')) return [];
+    const oracle = rustPart(parseIrJson(ir));
+    return oracle.files.length === 0 && oracle.defs.length === 0 ? [] : [{ kase, oracle }];
+  });
+}
+
+test('L2: the workspace layout of every golden', async () => {
+  const diffs: Diff[] = [];
+  const cases = rustCases();
+  assert.ok(cases.length > 40, 'every Rust fixture, variant and scenario');
+  for (const { kase, oracle } of cases) {
+    const workspace = await materialize(kase);
+    try {
+      const port = await portLayoutIr(workspace, kase);
+      const found = compare('L2', projectLayout(oracle), port === undefined ? undefined : projectLayout(port));
+      diffs.push(...found.map((diff) => ({ ...diff, field: `${kase.id}: ${diff.field}` })));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
+});
+
+const upstream = process.env.CHECK_STRUCTURE_UPSTREAM;
+
+test('L2 live: the workspace layout of upstream itself and of the cases that depend on the host', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
+  const args = ['--lang', 'rust'];
+  const oracle = rustPart(parseIrJson(await oracleIr(oracleBinary()!, upstream!, args)));
+  const port = await portLayoutIr(upstream!, { args });
+  assert.ok(oracle.files.length > 50);
+  const diffs = compare('L2', projectLayout(oracle), port === undefined ? undefined : projectLayout(port));
+  for (const kase of live) {
+    const workspace = await materialize(kase);
+    try {
+      const expected = rustPart(parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args)));
+      const found = await portLayoutIr(workspace, kase);
+      diffs.push(...compare('L2', projectLayout(expected), found === undefined ? undefined : projectLayout(found)));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
 });
 
 test('L3: the lowered defs of every golden', (t) => {
