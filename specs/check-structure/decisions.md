@@ -197,3 +197,19 @@ pass; consolidated when the spec closes.
   *Sound.*
 - **The deep TS test runs `cli()` on the worker** against a temporary workspace.
   Upstream's version is JVM-only. *Sound.*
+
+## Slice 12 (orchestrator)
+
+- **The install smoke test is a permanent test** (`test/install.test.ts`). It
+  copies the skill folder alone, runs it from a workspace outside the repo with
+  an empty `PATH` and `NODE_PATH`, and compares it with the in-place run on two
+  fixtures that have findings. Checked by hand as well: the installed copy's
+  output equals the oracle's on `typescript`, `field_leak` and `mixed`.
+  *Sound.*
+- **SKILL.md tells the agent to list the cause behind each finding,** not a
+  move that hides it. This carries over upstream's own `AGENTS.md` advice.
+  *Sound.*
+- **Performance needs no worker pool:** this repo takes 2.2 s and upstream
+  0.85 s, against a 20 s budget. *Sound.*
+- **Size:** the skill folder is 8.3 MB: 4.3 MB of vendored WASM and JS, 2.8 MB
+  of tests, fixtures and goldens. *Accepted, as planned.*
