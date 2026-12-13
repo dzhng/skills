@@ -7,6 +7,7 @@
 // predicates evaluate to false (matching `rustc`).
 
 import type { Node } from '../../../vendor/web-tree-sitter/tree-sitter.js';
+import type { SourceText } from '../../parse/grammars.ts';
 import { compareBytes, SortedMap, SortedSet } from '../../util/order.ts';
 import { readToStringOk, isFile } from '../../util/io.ts';
 import { asciiLower, rustTrim, splitWhitespace } from '../../util/text.ts';
@@ -235,13 +236,13 @@ export function pathOf(attrs: readonly Attr[], ctx: CfgContext): string | undefi
 }
 
 /** The text of `node` in `source`, read at the node's own place. */
-function textIn(node: Node, source: string): string {
+function textIn(node: Node, source: SourceText): string {
   return source.slice(node.startIndex, node.endIndex);
 }
 
 /** The inner attributes (`#![..]`) at the top of a file or inline module
  * body. */
-export function innerAttributesOf(node: Node, source: string): Attr[] {
+export function innerAttributesOf(node: Node, source: SourceText): Attr[] {
   const attributes: Attr[] = [];
   for (const child of node.namedChildren) {
     if (child === null) continue;
@@ -258,7 +259,7 @@ export function innerAttributesOf(node: Node, source: string): Attr[] {
 }
 
 /** The attributes written before `node`, comments aside, in source order. */
-export function attributesOf(node: Node, source: string): Attr[] {
+export function attributesOf(node: Node, source: SourceText): Attr[] {
   const attributes: Attr[] = [];
   for (let current = node.previousNamedSibling; current !== null; current = current.previousNamedSibling) {
     const kind = current.type;

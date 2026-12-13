@@ -55,3 +55,66 @@ pass; consolidated when the spec closes.
 - **`Configuration` was ported ahead of slice 07** (into
   `src/workspace/configuration.ts`), because the CLI (06) and Rust discovery
   (07) both need it and run in parallel. *Sound.*
+
+## Slices 04–06 (delegated: the lint half)
+
+- **Ids are plain numbers. `Program.wrappers` is a plain `Map`,** because upstream
+  only looks it up. *Sound.*
+- **Rust enums with data became unions tagged by `kind`.** A `Lint` is its name,
+  ordered by the `LINTS` tuple. *Sound.*
+- **Files split where the oracle flagged the port itself:**
+  - `analysis/mod.rs` → `program.ts` and `analyze.ts`; as one file, the
+    oracle saw a module cycle;
+  - `lint/mod.rs` → `diagnostic.ts`, `naming.ts` and `circle.ts`;
+  - the circle lints → `src/lint/circles/`, after `src/lint/` was reported
+    as a wide directory.
+
+  The port's own code adds no diagnostics when this repo is checked. *Sound.*
+- **Go, Python, Swift and JVM branches were deleted,** and so was `fresh.rs`,
+  which only fires for Go, along with `Reference.fresh` and the one check in
+  `leaks` that read it. *Sound: same output for Rust and TS.*
+- **File-error messages copy Rust's** (`strerror` text plus `(os error N)`), in
+  `src/cli/io.ts`. *Sound.*
+- **`--version` prints `check-structure 0.1.0`** (`VERSION` in `src/name.ts`).
+  *Sound.*
+- **Frontend-dependent analysis tests run on the oracle's IR for now**
+  (`test/support/oracle-ir.ts`). *Provisional: switch to the port's frontend in
+  09 (Rust) and 11 (TS).*
+- **`clean/dropped-sarif` can't pass as normalized today.** On `clean`, the
+  oracle exits 0 on `--sarif`; the port must reject it with exit 2. *Decision:
+  the `dropped-surface` rule ignores the oracle's output and requires exit 2 and
+  "unexpected argument" from the port. Lands in 09, when L5 runs.*
+
+## Slices 07–08 (delegated: the Rust parser half)
+
+- **Vendored `smol-toml@1.9.1` for TOML, and `ignore@7.0.5` for gitignore
+  matching.** 7.0.5 predates a rewrite of the matcher. `gitignore.ts` calls the
+  package's internal `_rules.test`, because the public `test` also checks parent
+  directories, which the Rust crate doesn't. The file is pinned and its sha256
+  is checked. *Sound, but brittle against an upgrade; the pin makes that
+  explicit.*
+- **A malformed `Cargo.toml` reports smol-toml's error text,** not the toml
+  crate's. No corpus case covers it. *Accepted difference in an error path.*
+- **Rust path semantics live in `src/workspace/path.ts`** (join without
+  normalizing, component-wise compare). Its `comparePaths` is built on
+  `order.ts`. *Sound.*
+- **The `pnpm.ts` port moved to slice 10,** where TS discovery uses it.
+  *Sound.*
+- **The temporary IR emitter is `src/lower/ir-before-bind.ts`.** It also places
+  module defs, because their file and line come from lowering. *Slice 09
+  deletes it.*
+- **The L3 projection also compares** `test`, `exported`, `implements`, `bounds`
+  and `annotations`. It drops impl names and `form: "optional"`, which binding
+  sets. *Sound; stricter than the spec.*
+- **The web-tree-sitter runtime was rebuilt to read UTF-8**
+  (`vendor/web-tree-sitter/utf8-input.patch`), by the orchestrator.
+  - Read as UTF-16, error recovery differed from native on 78 of 2,693 defs in
+    upstream's repo. A native UTF-16 parse reproduced the WASM trees, which
+    proved the cause.
+  - Positions are now byte offsets, as upstream's are.
+  - Rebuilding the grammar WASM from the crate's `parser.c` changed nothing,
+    so the release grammar stays.
+  - The alternative was a permitted difference for code that fails to parse;
+    it was rejected because real repos hit it.
+
+  *Sound.*

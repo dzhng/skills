@@ -2,9 +2,9 @@
 
 ## Next Agent Prompt
 
-*Status (2026-12-13):* slices 01–03 done, plus `src/workspace/configuration.ts`
-(ported early because both tracks need it). Next: 04→06 (the lint half) and
-07→08 (the parser half), which can run in parallel. Tests:
+*Status (2026-12-13):* slices 01–08 done. Next: slice 09 (bind, and the Rust
+end to end), where the two tracks join. Then 10 → 11 → 12, in order.
+Known red case for 09: `clean/dropped-sarif` (see `decisions.md`). Tests:
 `npm run test:check-structure`. Type check: `npm run typecheck:check-structure`.
 Decisions made during the build go in [decisions.md](decisions.md).
 
@@ -40,11 +40,11 @@ On the machine this was built on, the checkout and its build are at
 - [x] 01 [Foundations and parser spike](slices/01-foundations-and-parser-spike.md)
 - [x] 02 [Parity harness and goldens](slices/02-parity-harness-and-goldens.md)
 - [x] 03 [IR model and codec](slices/03-ir-model-and-codec.md)
-- [ ] 04 [Analysis, graph, module-cycle, tangle](slices/04-analysis-graph-cycles-tangles.md)
-- [ ] 05 [Remaining lints and check()](slices/05-remaining-lints.md)
-- [ ] 06 [Report, allow list, CLI on IR](slices/06-report-allow-cli.md)
-- [ ] 07 [Workspace scaffolding and Rust discovery](slices/07-workspace-and-rust-discovery.md)
-- [ ] 08 [Rust lowering](slices/08-rust-lowering.md)
+- [x] 04 [Analysis, graph, module-cycle, tangle](slices/04-analysis-graph-cycles-tangles.md)
+- [x] 05 [Remaining lints and check()](slices/05-remaining-lints.md)
+- [x] 06 [Report, allow list, CLI on IR](slices/06-report-allow-cli.md)
+- [x] 07 [Workspace scaffolding and Rust discovery](slices/07-workspace-and-rust-discovery.md)
+- [x] 08 [Rust lowering](slices/08-rust-lowering.md)
 - [ ] 09 [Bind and the Rust end to end](slices/09-bind-and-rust-end-to-end.md)
 - [ ] 10 [TS discovery and resolver](slices/10-ts-discovery-and-resolver.md)
 - [ ] 11 [TS lowering and the TS end to end](slices/11-ts-lowering-and-end-to-end.md)
@@ -87,7 +87,7 @@ Everyone who installs the skills gets it without Rust, a native binary or
 | No compat or migrations | It's a new feature | default |
 | Rust grammar: the **v0.24.2** `tree-sitter-rust.wasm` from the GitHub release, not npm's 0.24.0 | Upstream's `Cargo.lock` pins 0.24.2. npm 0.24.0's `grammar.json` differs (`unsafe extern`, `&raw const`, `string_close`). The 0.24.2 release WASM was tried in web-tree-sitter 0.25.10 and parses both | me (draft C recon) |
 | TS grammars: npm `tree-sitter-typescript@0.23.2` | Its `grammar.json` and `parser.c` are byte-identical to the crate upstream uses | me (draft C recon) |
-| Runtime: `web-tree-sitter@0.25.10` | It matches upstream's `tree-sitter 0.25.10` | me |
+| Runtime: `web-tree-sitter@0.25.10`, with its WASM rebuilt to read UTF-8 (`vendor/web-tree-sitter/utf8-input.patch`) | It matches upstream's `tree-sitter 0.25.10`. Read as UTF-16, error recovery differs from native, because tree-sitter weighs it by bytes skipped; that changed 78 of 2,693 defs on upstream's repo, e.g. in Rust macro arguments | me (slice 08 finding) |
 | The pipeline runs in a `Worker` with a large `stackSizeMb` | Upstream uses 32 MB threads. A 5,000-term expression overflows Node's main stack; a Worker with 4 MB handles it | me (probed) |
 | Tests: `node --test` over `*.test.ts`, with Node's built-in type stripping; erasable syntax only | Nothing to install, and it matches compare-screenshots' `node:test` precedent. Type checking is a dev-only `npx -y -p typescript@<pin> tsc` gate | me |
 | The IR reader exists for tests only, with no CLI flag | It gates the lint half before any parser exists (slices 03–06) without bringing back `--from-ir` | me |
@@ -139,9 +139,10 @@ Everyone who installs the skills gets it without Rust, a native binary or
    | Permitted differences from the oracle | `test/parity/normalize.ts`, as named rules |
    | What was vendored and where it came from | `vendor/SOURCES.md` |
    | Attribution | `THIRD_PARTY_NOTICES.md` |
-2. **Tree-sitter positions are UTF-16 indices** in web-tree-sitter. Use
-   `node.text` and `startIndex`/`endIndex` together, and never mix them with
-   byte offsets. Rows are the same in both.
+2. **Tree-sitter positions are UTF-8 byte offsets**, as they are upstream.
+   The vendored runtime is patched to read UTF-8 (see `vendor/SOURCES.md`).
+   Text is sliced from `SourceText` (`src/parse/grammars.ts`) by byte offsets,
+   or read as `node.text`; never slice a JS string with `startIndex`.
 3. **JSON key order is upstream's insertion order.** Leave out empty, false or
    absent fields exactly where upstream does.
 4. **Port the code, don't rewrite it.**
@@ -216,7 +217,7 @@ Each slice gate names its levels.
 
 | Unknown | First slice that finds out |
 |---|---|
-| Whether web-tree-sitter trees match native trees node for node (field names, error recovery) | 01 checks grammar source identity; 08 (L3) proves it on real files |
+| ~~Whether web-tree-sitter trees match native trees~~ | Settled in 08: they do once the runtime reads UTF-8. L3 on upstream's whole repo: 0 diffs |
 | Fidelity of the `oxc_resolver` subset (tsconfig `extends`/`paths`, extension alias, `exports`, workspace symlinks) | 10. Unsupported cases return `null` ("never guess") and are listed in a test |
 | `ignore` crate semantics (`require_git`, parent and global excludes, hidden files) | 07. The harness pins `HOME`, `XDG_CONFIG_HOME` and `GIT_CONFIG_NOSYSTEM` |
 | Speed: single-threaded WASM vs rayon | An early number in 09 (the upstream repo); the budget is in 12 |

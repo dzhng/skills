@@ -9,7 +9,7 @@
 import { readdirSync, realpathSync } from 'node:fs';
 import type { Node } from '../../../vendor/web-tree-sitter/tree-sitter.js';
 import type { NodeId } from '../../model/tree.ts';
-import type { Parsers } from '../../parse/grammars.ts';
+import { type Parsers, SourceText } from '../../parse/grammars.ts';
 import { isDir, isFile, readToString } from '../../util/io.ts';
 import type { Configuration } from '../../workspace/configuration.ts';
 import { hasWildcard, matchesAnyExclude, wildcardMatch } from '../../workspace/glob.ts';
@@ -349,9 +349,9 @@ class Walker {
     }
     if (this.seen.has(canonical)) return;
     this.seen.add(canonical);
-    let source: string;
+    let source: SourceText;
     try {
-      source = readToString(path);
+      source = new SourceText(readToString(path));
     } catch {
       return;
     }
@@ -376,7 +376,7 @@ class Walker {
     }
   }
 
-  private walkScope(node: Node, module: NodeId, directory: string, base: string, testContext: boolean, source: string): void {
+  private walkScope(node: Node, module: NodeId, directory: string, base: string, testContext: boolean, source: SourceText): void {
     for (const child of node.namedChildren) {
       if (child === null || child.type !== 'mod_item') continue;
       const attributes = attributesOf(child, source);

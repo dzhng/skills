@@ -4,7 +4,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import type { Node } from '../../vendor/web-tree-sitter/tree-sitter.js';
-import { type Grammar, loadParsers } from './grammars.ts';
+import { type Grammar, loadParsers, SourceText } from './grammars.ts';
 import { runInWorker } from './host.ts';
 
 const vendor = new URL('../../vendor/', import.meta.url);
@@ -22,24 +22,41 @@ test('every vendored file matches the sha256 recorded in SOURCES.md', () => {
 test('syntax that only tree-sitter-rust 0.24.2 reads parses without errors', async () => {
   const parsers = await loadParsers();
   for (const source of ['unsafe extern "C" { fn f(); }\n', 'fn f(y: u8) { let p = &raw const y; }\n']) {
-    const tree = parsers.parse('rust', source);
+    const tree = parsers.parse('rust', new SourceText(source));
     assert.equal(tree.rootNode.hasError, false, source);
     tree.delete();
   }
 });
 
-test('positions are UTF-16 indices that slice the source string', async () => {
+test('positions are UTF-8 byte offsets, and a node\'s text is decoded from them', async () => {
   const parsers = await loadParsers();
-  for (const [grammar, source] of [
+  for (const [grammar, text] of [
     ['typescript', 'const a = "é😀";\nconst b = a;\n'],
     ['rust', 'fn é() { let s = "😀"; }\n'],
   ] as [Grammar, string][]) {
+    const source = new SourceText(text);
     const tree = parsers.parse(grammar, source);
+    assert.equal(tree.rootNode.endIndex, source.bytes.length);
     const visit = (node: Node): void => {
       assert.equal(node.text, source.slice(node.startIndex, node.endIndex));
       for (const child of node.children) visit(child!);
     };
     visit(tree.rootNode);
+    tree.delete();
+  }
+});
+
+// Printed by the native runtime (tree-sitter 0.25.10, tree-sitter-rust 0.24.2)
+// reading UTF-8. Read as UTF-16, the same text recovers into an expression
+// statement with a missing `;`, because error costs count bytes.
+test('error recovery matches the native runtime reading UTF-8', async () => {
+  const parsers = await loadParsers();
+  for (const [text, expected] of [
+    ['[0; count]', '(source_file (ERROR (array_expression (integer_literal) length: (identifier))))'],
+    ['(a, b)', '(source_file (ERROR (tuple_expression (identifier) (identifier))))'],
+  ]) {
+    const tree = parsers.parse('rust', new SourceText(text!));
+    assert.equal(tree.rootNode.toString(), expected);
     tree.delete();
   }
 });
@@ -62,7 +79,7 @@ test('upstream fixture sources parse without errors', { skip: upstream ? false :
     for (const path of files(join(upstream!, 'tests/fixtures', fixture))) {
       const grammar = grammarOf(path);
       if (!grammar) continue;
-      const tree = parsers.parse(grammar, readFileSync(path, 'utf8'));
+      const tree = parsers.parse(grammar, new SourceText(readFileSync(path, 'utf8')));
       assert.equal(tree.rootNode.hasError, false, path);
       tree.delete();
       parsed++;

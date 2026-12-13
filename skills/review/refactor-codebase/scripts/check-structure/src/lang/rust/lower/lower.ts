@@ -27,7 +27,7 @@ import {
   withChildren,
 } from '../../../ir/model.ts';
 import { ASK, type Decl, type ImportKind, type Lowered, newLowered, type Scope } from '../../../lower/lowered.ts';
-import type { Parsers } from '../../../parse/grammars.ts';
+import { type Parsers, SourceText } from '../../../parse/grammars.ts';
 import { lineCount, rustTrim } from '../../../util/text.ts';
 import type { Configuration } from '../../../workspace/configuration.ts';
 import type { DiscoveredFile } from '../../../workspace/layout.ts';
@@ -50,8 +50,9 @@ import { bounds, exprPath, ty } from './types.ts';
 export function lower(file: DiscoveredFile, source: string, configuration: Configuration, parsers: Parsers): Lowered {
   const features = featuresForFile(file.absPath, configuration);
   const lowered = newLowered(file.relPath, file.moduleId, 'rust', file.isTest, lineCount(source));
-  const lowerer = new Lowerer(source, new CfgContext(configuration, features), lowered, parsers);
-  const tree = parsers.parse('rust', source);
+  const text = new SourceText(source);
+  const lowerer = new Lowerer(text, new CfgContext(configuration, features), lowered, parsers);
+  const tree = parsers.parse('rust', text);
   try {
     lowerer.file(tree.rootNode);
   } finally {
@@ -68,7 +69,7 @@ export type At = {
 };
 
 export class Lowerer {
-  readonly source: string;
+  readonly source: SourceText;
   readonly context: CfgContext;
   readonly out: Lowered;
   readonly parsers: Parsers;
@@ -85,7 +86,7 @@ export class Lowerer {
    * but the node. */
   dry = false;
 
-  constructor(source: string, context: CfgContext, out: Lowered, parsers: Parsers) {
+  constructor(source: SourceText, context: CfgContext, out: Lowered, parsers: Parsers) {
     this.source = source;
     this.context = context;
     this.out = out;
@@ -127,7 +128,7 @@ export class Lowerer {
 
   /** `text` parsed on its own, for a macro's arguments. */
   parse(text: string): Tree {
-    return this.parsers.parse('rust', text);
+    return this.parsers.parse('rust', new SourceText(text));
   }
 
   file(root: Node): void {

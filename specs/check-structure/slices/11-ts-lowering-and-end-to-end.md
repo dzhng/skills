@@ -9,7 +9,7 @@ default.
 - `src/lang/typescript/lower/*`: `lowerTypeScript(file, source, cfg, parsers): Lowered`.
 - `src/lang/typescript/{imports,frontend}.ts`.
 - Upstream uses `byte_range()` as map keys in TS lowering
-  (`lower/mod.rs:382–440`). Here those keys become `startIndex:endIndex`.
+  (`lower/mod.rs:382–440`). The port keeps them: `startIndex:endIndex` are byte offsets too.
 
 ## Probe
 

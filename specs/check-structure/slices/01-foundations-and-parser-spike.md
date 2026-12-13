@@ -71,7 +71,7 @@ fails, the plan stops here.
   - So do `unsafe extern "C" { fn f(); }` and `&raw const y`.
 - **Deep nesting:** a generated 5,000-term `1 + 1 + …` expression, in both
   Rust and TS, is walked recursively to its last leaf inside the worker.
-- **UTF-16 indices:** `node.text === source.slice(node.startIndex, node.endIndex)`
+- **Byte offsets** (revised in 08; first written as UTF-16 indices): `node.text === source.slice(node.startIndex, node.endIndex)`
   for every node of a file with `é😀`.
 - `node --test` and the `tsc` check both pass.
 

@@ -6,7 +6,7 @@ sha256 below.
 | File | Source | sha256 |
 |---|---|---|
 | `web-tree-sitter/tree-sitter.js` | npm `web-tree-sitter@0.25.10` | `d4fc466df6358055253bc4cdaab23cdf84fe00741fa5a4ff56506c06c533da42` |
-| `web-tree-sitter/tree-sitter.wasm` | npm `web-tree-sitter@0.25.10` | `f38dcc4b43b818f9a0785bc1c6d5611a75ac4cdd428ff3f02757c34ca4e46d7f` |
+| `web-tree-sitter/tree-sitter.wasm` | built from `tree-sitter/tree-sitter` v0.25.10 with `utf8-input.patch` (see below) | `eeb431aac050caf26f59e086a147dadf12381e62f585cc96a62c0e5fa9fca613` |
 | `web-tree-sitter/web-tree-sitter.d.ts` | npm `web-tree-sitter@0.25.10` | `6b399f896607ce2567b6fb2fe5e0b9fb703b900add968c818c4018caa338af16` |
 | `grammars/tree-sitter-rust.wasm` | GitHub release `tree-sitter/tree-sitter-rust` v0.24.2 | `24c89bd9252255e4aebbcbd7d2d308bd92c86dd95a130fdc80efa49577b8d738` |
 | `grammars/tree-sitter-typescript.wasm` | npm `tree-sitter-typescript@0.23.2` | `778025db5a8be0e70f8ccc3671e486dfeddd048c25d9e8a70c26de2e1bf6f97d` |
@@ -47,7 +47,7 @@ byte-identical to those in the crates. npm's newest `tree-sitter-rust` is 0.24.0
 whose grammar differs (`unsafe extern`, `&raw const`), so the Rust WASM comes
 from the GitHub release. The runtime matches the crate `tree-sitter 0.25.10`.
 
-`web-tree-sitter/tree-sitter.d.ts` is ours: a one-line re-export, so that
+`web-tree-sitter/tree-sitter.d.ts` and `web-tree-sitter/utf8-input.patch` are ours. The `.d.ts` is a one-line re-export, so that
 TypeScript finds the runtime's declarations (which declare the module
 `web-tree-sitter`) beside `tree-sitter.js`.
 
@@ -55,3 +55,36 @@ TypeScript finds the runtime's declarations (which declare the module
 its declarations, minus the CommonJS build). `ignore` matches `.gitignore`
 patterns (MIT). 7.0.5 rather than the newest 7.0.x: the later releases rewrote
 the rule matcher that `src/workspace/gitignore.ts` calls.
+
+## The runtime reads UTF-8
+
+npm's `web-tree-sitter` hands source to the parser as UTF-16, so every
+character counts as two bytes or more. Tree-sitter weighs error recovery by bytes
+skipped (`ERROR_COST_PER_SKIPPED_CHAR` in `lib/src/error_costs.h`), so on text
+that doesn't parse cleanly it recovers differently from the native runtime the
+original tool uses. Rust macro arguments, which are parsed on their own, are
+one example. A native parse through `parse_utf16_le` gives the same trees as the WASM one,
+which confirms the cause.
+
+`utf8-input.patch` changes only `lib/binding_web/lib/tree-sitter.c`:
+
+- positions pass through unchanged instead of being halved or doubled;
+- the parse input is declared UTF-8;
+- the input callback's UTF-16 units, one per source byte, are narrowed back to
+  bytes.
+
+`src/parse/grammars.ts` feeds the parser one UTF-16 unit per UTF-8 byte and
+decodes node text back. The WASM's imports and exports are the same as npm's,
+so the vendored `tree-sitter.js` glue is unchanged.
+
+To rebuild, run inside a checkout of `tree-sitter/tree-sitter` at `v0.25.10`
+(needs Docker):
+
+```
+git apply <this dir>/web-tree-sitter/utf8-input.patch
+cargo xtask build-wasm --docker
+cp lib/binding_web/lib/tree-sitter.wasm <this dir>/web-tree-sitter/
+```
+
+Builds are not bit-for-bit reproducible, so update the sha256 above after a
+rebuild.
