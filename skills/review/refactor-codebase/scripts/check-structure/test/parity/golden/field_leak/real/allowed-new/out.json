@@ -1,0 +1,26 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 2,
+  "diagnostics": [
+    {
+      "lint": "tangle",
+      "key": "runqueue::ring::A,runqueue::ring::B,runqueue::ring::C,runqueue::ring::D,runqueue::ring::E,runqueue::ring::F,runqueue::ring::G,runqueue::ring::H",
+      "message": "8 things know each other in a circle, all in `runqueue::ring`",
+      "notes": [
+        "members: runqueue::ring::A, runqueue::ring::B, runqueue::ring::C, runqueue::ring::D, runqueue::ring::E, runqueue::ring::F, runqueue::ring::G, +1 more",
+        "src/lib.rs:6:1: `runqueue::ring::A` knows `runqueue::ring::B` by 1 item: B",
+        "src/lib.rs:7:1: `runqueue::ring::B` knows `runqueue::ring::C` by 1 item: C",
+        "src/lib.rs:8:1: `runqueue::ring::C` knows `runqueue::ring::D` by 1 item: D",
+        "src/lib.rs:9:1: `runqueue::ring::D` knows `runqueue::ring::E` by 1 item: E",
+        "src/lib.rs:10:1: `runqueue::ring::E` knows `runqueue::ring::F` by 1 item: F",
+        "src/lib.rs:11:1: `runqueue::ring::F` knows `runqueue::ring::G` by 1 item: G",
+        "src/lib.rs:12:1: `runqueue::ring::G` knows `runqueue::ring::H` by 1 item: H",
+        "and 1 more tie"
+      ],
+      "file": "src/lib.rs",
+      "line": 6
+    }
+  ],
+  "allow_path": "../given.allow"
+}

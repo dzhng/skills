@@ -1,0 +1,17 @@
+error[module-cycle]: 3 modules in `net` use each other in a circle
+  --> src/kinds.rs:10:1
+  = note: members: kinds, limits, socket
+  = note: src/kinds.rs:10:1: `kinds` uses `limits` by 1 item: backlog_most
+  = note: src/limits.rs:4:1: `limits` uses `socket` by 1 item: BACKLOG_MOST
+  = note: src/socket.rs:5:1: `socket` uses `kinds` by 2 items: Stream, Stream::new
+    ┌─▶ kinds
+    │     ┃ kinds.rs:10  Stream::new uses backlog_most
+    │     ▼
+    │   limits
+    │     │ limits.rs:4  backlog_most uses BACKLOG_MOST
+    │     ▼
+    │   socket
+    │     │ socket.rs:5  listen uses Stream::{self, new}
+    └─────┘
+
+deslop-please: 1 error, well done!

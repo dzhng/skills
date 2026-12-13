@@ -1,0 +1,20 @@
+error[module-cycle]: 2 modules in `web/src` use each other in a circle
+  --> web/src/a.ts:4:1
+  = note: members: a, b
+  = note: web/src/a.ts:4:1: `a` uses `b` by 1 item: mark
+  = note: web/src/b.ts:4:1: `b` uses `a` by 1 item: start
+    ┌─▶ a
+    │     ┃ a.ts:4  start uses mark
+    │     ▼
+    │   b
+    │     │ b.ts:4  mark uses start
+    └─────┘
+
+error[field-leak]: `Ring::items` is known outside `Ring`: 1 place in 1 module
+  --> rs/src/use_it.rs:4:1
+  = note: rs/src/use_it.rs:4:1: `core::use_it::count`
+    core::ring::Ring
+      items ◀━━━ 1  core::use_it
+      kept: head
+
+deslop-please: 2 errors, well done!

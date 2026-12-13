@@ -1,0 +1,23 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "6af059da5504109a56aa83f5f832b31c22b5905436144554e72d70bf036e83dd",
+  "args": [],
+  "runs": {
+    "ir": {
+      "exit": 0,
+      "stderr": "deslop-please: wrote the IR of 6 files and 25 defs to ../out.ir\n"
+    },
+    "text": {
+      "exit": 0,
+      "stderr": ""
+    },
+    "json": {
+      "exit": 0,
+      "stderr": ""
+    },
+    "allow": {
+      "exit": 0,
+      "stderr": "deslop-please: wrote 0 entries to ../out.allow\n"
+    }
+  }
+}

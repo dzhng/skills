@@ -1,0 +1,19 @@
+error[field-leak]: `RunQueue::head` is known outside `RunQueue`: 2 places in 1 module
+  --> src/sched/policy.rs:7:1
+  = note: src/sched/policy.rs:7:1: `runqueue::sched::policy::admit`, through `RunQueue::parts_mut`
+  = note: src/sched/policy.rs:13:1: `runqueue::sched::policy::next`, through `RunQueue::parts_mut`
+    runqueue::queue::ring::RunQueue
+      head ◀━━━ 2  runqueue::sched::policy
+      also known outside: items
+      kept: limit
+
+error[field-leak]: `RunQueue::items` is known outside `RunQueue`: 2 places in 1 module
+  --> src/sched/policy.rs:7:1
+  = note: src/sched/policy.rs:7:1: `runqueue::sched::policy::admit`, through `RunQueue::parts_mut`
+  = note: src/sched/policy.rs:13:1: `runqueue::sched::policy::next`, through `RunQueue::parts_mut`
+    runqueue::queue::ring::RunQueue
+      items ◀━━━ 2  runqueue::sched::policy
+      also known outside: head
+      kept: limit
+
+deslop-please: 2 errors, well done!

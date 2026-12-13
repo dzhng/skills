@@ -1,0 +1,6 @@
+error[long-file]: `tests/queue/part.rs` is long: it has 2002 lines, more than 2000
+  --> tests/queue/part.rs:1:1
+                            2000
+    lines  ████████████████████│█ 2002
+
+deslop-please: 1 error, well done!

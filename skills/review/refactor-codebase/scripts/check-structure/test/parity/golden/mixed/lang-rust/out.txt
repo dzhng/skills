@@ -1,0 +1,8 @@
+error[field-leak]: `Ring::items` is known outside `Ring`: 1 place in 1 module
+  --> rs/src/use_it.rs:4:1
+  = note: rs/src/use_it.rs:4:1: `core::use_it::count`
+    core::ring::Ring
+      items ◀━━━ 1  core::use_it
+      kept: head
+
+deslop-please: 1 error, well done!

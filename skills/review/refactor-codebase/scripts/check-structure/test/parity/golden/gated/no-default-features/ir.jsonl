@@ -1,0 +1,3 @@
+{"version":0,"producer":"deslop-please"}
+{"file":{"path":"src/lib.rs","lines":9,"module":"gated"}}
+{"def":{"symbol":"gated","kind":"package","name":"gated","language":"rust"}}

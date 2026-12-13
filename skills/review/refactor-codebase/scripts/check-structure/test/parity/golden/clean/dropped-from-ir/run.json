@@ -1,0 +1,14 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "31039c468a82ec24f8e9754b70ce5969ca90380acb3fc0d56e852122036f7df3",
+  "args": [
+    "--from-ir",
+    "../none.ir"
+  ],
+  "runs": {
+    "text": {
+      "exit": 2,
+      "stderr": "deslop-please: cannot read ../none.ir: No such file or directory (os error 2)\n"
+    }
+  }
+}

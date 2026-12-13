@@ -1,0 +1,8 @@
+# Existing architectural debt suppressed by `deslop-please --allow`.
+# Fixing an entry here never fails CI; new issues not listed here fail.
+module-cycle web/src/clock,web/src/queue
+module-cycle web/src/kernel/tasks,web/src/kernel/timers
+tangle web/src/clock/tick,web/src/queue/ring/Ring
+field-leak web/src/queue/ring/Ring::head
+field-leak web/src/queue/ring/Ring::items
+time-in-test src/fake-clock.test.ts

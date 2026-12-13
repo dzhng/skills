@@ -1,0 +1,8 @@
+error[field-leak]: `RunQueue::items` is known outside `RunQueue`: 1 place in 1 module
+  --> src/sched/policy.rs:3:1
+  = note: src/sched/policy.rs:3:1: `runqueue::sched::policy::peek`, through `RunQueue::items`
+    runqueue::queue::ring::RunQueue
+      items ◀━━━ 1  runqueue::sched::policy
+      kept: limit
+
+deslop-please: 1 error, well done!

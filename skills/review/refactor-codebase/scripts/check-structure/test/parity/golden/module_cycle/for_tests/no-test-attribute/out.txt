@@ -1,0 +1,13 @@
+error[module-cycle]: 2 modules in `net` use each other in a circle
+  --> src/kinds.rs:32:1
+  = note: members: kinds, socket
+  = note: src/kinds.rs:32:1: `kinds` uses `socket` by 1 item: listen
+  = note: src/socket.rs:3:1: `socket` uses `kinds` by 2 items: Stream, Stream::new
+    ┌─▶ kinds
+    │     ┃ kinds.rs:32  listens uses listen
+    │     ▼
+    │   socket
+    │     │ socket.rs:3  listen uses Stream::{self, new}
+    └─────┘
+
+deslop-please: 1 error, well done!

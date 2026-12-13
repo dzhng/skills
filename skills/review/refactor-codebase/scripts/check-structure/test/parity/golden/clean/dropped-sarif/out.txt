@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "deslop-please",
+          "version": "0.2.0",
+          "informationUri": "https://github.com/deterministic-machines/deslop-please",
+          "rules": [
+            {
+              "id": "module-cycle",
+              "shortDescription": {
+                "text": "Modules depend on each other in a cycle"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "tangle",
+              "shortDescription": {
+                "text": "Items depend on each other in a cycle across modules or beyond what fits in mind"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "field-leak",
+              "shortDescription": {
+                "text": "A struct field is manipulated outside its owning type"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "shallow-module",
+              "shortDescription": {
+                "text": "A module exposes too much of its interface relative to what it hides"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "wide-directory",
+              "shortDescription": {
+                "text": "A directory holds too many files and subdirectories"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "long-file",
+              "shortDescription": {
+                "text": "A source file exceeds the maximum line count"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            },
+            {
+              "id": "time-in-test",
+              "shortDescription": {
+                "text": "A test waits for real time to pass or reads the real clock"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            }
+          ]
+        }
+      },
+      "results": []
+    }
+  ]
+}

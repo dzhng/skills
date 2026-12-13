@@ -1,0 +1,22 @@
+error[module-cycle]: 2 modules in `web/src/kernel` use each other in a circle
+  --> src/kernel/timers.ts:4:1
+  = note: members: tasks, timers
+  = note: src/kernel/timers.ts:4:1: `timers` uses `tasks` by 1 item: Tasks
+  = note: src/kernel/tasks.ts:4:1: `tasks` uses `timers` by 2 items: Timers, arm
+    ┌─▶ timers
+    │     ┃ timers.ts:4  fire uses Tasks
+    │     ▼
+    │   tasks
+    │     │ tasks.ts:4   schedule uses Timers, arm
+    └─────┘
+
+error[field-leak]: `Ring::items` is known outside `Ring`: 2 places in 2 modules
+  --> src/sched/policy.ts:2:1
+  = note: src/sched/policy.ts:2:1: `web/src/sched/policy/admit`
+  = note: src/sched/report.ts:2:1: `web/src/sched/report/peek`, through `itemsRef`
+    web/src/queue/ring/Ring
+      items ◀━┳━ 1  web/src/sched/policy
+              ┗━ 1  web/src/sched/report
+      kept: limit
+
+deslop-please: 2 errors, well done!

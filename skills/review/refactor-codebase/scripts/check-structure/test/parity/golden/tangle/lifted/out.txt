@@ -1,0 +1,14 @@
+error[tangle]: 2 things know each other in a circle, across 2 modules
+  --> src/kernel/mod.rs:19:1
+  = note: members: boot::kernel::Tasks, boot::kernel::timers::Timers
+  = note: written in: boot::kernel, boot::kernel::timers
+  = note: src/kernel/mod.rs:19:1: `boot::kernel::Tasks` knows `boot::kernel::timers::Timers` by 2 items: Timers, Timers::arm
+  = note: src/kernel/timers.rs:16:1: `boot::kernel::timers::Timers` knows `boot::kernel::Tasks` by 2 items: Tasks, Tasks::wake
+    ┌─▶ boot::kernel::Tasks
+    │     ┃ mod.rs:19     Tasks::spawn uses Timers::{self, arm}
+    │     ▼
+    │   boot::kernel::timers::Timers
+    │     │ timers.rs:16  Timers::fire uses Tasks::{self, wake}
+    └─────┘
+
+deslop-please: 1 error, well done!

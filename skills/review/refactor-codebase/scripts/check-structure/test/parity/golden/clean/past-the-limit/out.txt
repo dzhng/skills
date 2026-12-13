@@ -1,0 +1,12 @@
+error[wide-directory]: `src/socket/` is wide: it holds 16 files and directories, more than 15
+  --> src/socket/mod.rs:1:1
+  = note: 16 files: datagram.rs, mod.rs, part1.rs, part10.rs, part11.rs, part12.rs, part13.rs, +9 more
+                         15
+    holds  ███████████████│█ 16
+
+error[long-file]: `src/kinds.rs` is long: it has 2001 lines, more than 2000
+  --> src/kinds.rs:1:1
+                            2000
+    lines  ████████████████████│█ 2001
+
+deslop-please: 2 errors, well done!

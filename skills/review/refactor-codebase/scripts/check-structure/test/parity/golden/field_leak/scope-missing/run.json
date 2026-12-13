@@ -1,0 +1,13 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "b4d1dc574d97bf1079683d92917c00fd40c5d55e0d05cf61fa8319da4bcff772",
+  "args": [
+    "runqueue::nowhere"
+  ],
+  "runs": {
+    "text": {
+      "exit": 2,
+      "stderr": "deslop-please: runqueue::nowhere: no such crate or module\n"
+    }
+  }
+}

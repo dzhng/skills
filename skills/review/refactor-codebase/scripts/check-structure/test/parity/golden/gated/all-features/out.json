@@ -1,0 +1,31 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "gated::export::csv,gated::export::rows",
+      "message": "2 modules in `gated::export` use each other in a circle",
+      "notes": [
+        "members: csv, rows",
+        "src/export.rs:5:1: `csv` uses `rows` by 1 item: SEPARATOR",
+        "src/export.rs:12:1: `rows` uses `csv` by 2 items: Line, Line::0"
+      ],
+      "file": "src/export.rs",
+      "line": 5
+    },
+    {
+      "lint": "module-cycle",
+      "key": "gated::metrics::counter,gated::metrics::sink",
+      "message": "2 modules in `gated::metrics` use each other in a circle",
+      "notes": [
+        "members: counter, sink",
+        "src/metrics.rs:5:1: `counter` uses `sink` by 1 item: FLOOR",
+        "src/metrics.rs:12:1: `sink` uses `counter` by 2 items: Count, Count::0"
+      ],
+      "file": "src/metrics.rs",
+      "line": 5
+    }
+  ]
+}

@@ -1,0 +1,76 @@
+{
+  "ok": false,
+  "count": 6,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "web/src/clock,web/src/queue",
+      "message": "2 modules in `web/src` use each other in a circle",
+      "notes": [
+        "members: clock, queue",
+        "src/queue/ring.ts:9:1: `queue` uses `clock` by 1 item: tick",
+        "src/clock.ts:4:1: `clock` uses `queue` by 2 items: Ring, shown"
+      ],
+      "file": "src/queue/ring.ts",
+      "line": 9
+    },
+    {
+      "lint": "module-cycle",
+      "key": "web/src/kernel/tasks,web/src/kernel/timers",
+      "message": "2 modules in `web/src/kernel` use each other in a circle",
+      "notes": [
+        "members: tasks, timers",
+        "src/kernel/timers.ts:4:1: `timers` uses `tasks` by 1 item: Tasks",
+        "src/kernel/tasks.ts:4:1: `tasks` uses `timers` by 2 items: Timers, arm"
+      ],
+      "file": "src/kernel/timers.ts",
+      "line": 4
+    },
+    {
+      "lint": "tangle",
+      "key": "web/src/clock/tick,web/src/queue/ring/Ring",
+      "message": "2 things know each other in a circle, across 2 modules",
+      "notes": [
+        "members: web/src/clock/tick, web/src/queue/ring/Ring",
+        "written in: web/src/clock, web/src/queue/ring",
+        "src/queue/ring.ts:9:1: `web/src/queue/ring/Ring` knows `web/src/clock/tick` by 1 item: tick",
+        "src/clock.ts:4:1: `web/src/clock/tick` knows `web/src/queue/ring/Ring` by 2 items: Ring, shown"
+      ],
+      "file": "src/queue/ring.ts",
+      "line": 9
+    },
+    {
+      "lint": "field-leak",
+      "key": "web/src/queue/ring/Ring::head",
+      "message": "`Ring::head` is known outside `Ring`: 1 place in 1 module",
+      "notes": [
+        "src/sched/policy.ts:9:1: `web/src/sched/policy/next`"
+      ],
+      "file": "src/sched/policy.ts",
+      "line": 9
+    },
+    {
+      "lint": "field-leak",
+      "key": "web/src/queue/ring/Ring::items",
+      "message": "`Ring::items` is known outside `Ring`: 2 places in 2 modules",
+      "notes": [
+        "src/sched/policy.ts:4:1: `web/src/sched/policy/admit`",
+        "src/sched/report.ts:4:1: `web/src/sched/report/backlog`"
+      ],
+      "file": "src/sched/policy.ts",
+      "line": 4
+    },
+    {
+      "lint": "time-in-test",
+      "key": "src/fake-clock.test.ts",
+      "message": "`src/fake-clock.test.ts` uses the real clock: `Date.now`, `setInterval`",
+      "notes": [
+        "src/fake-clock.test.ts:2:1: `Date.now`",
+        "src/fake-clock.test.ts:7:1: `setInterval`"
+      ],
+      "file": "src/fake-clock.test.ts",
+      "line": 2
+    }
+  ]
+}

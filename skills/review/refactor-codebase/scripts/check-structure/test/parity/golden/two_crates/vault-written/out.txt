@@ -1,0 +1,8 @@
+error[field-leak]: `Vault::leaked` is known outside `Vault`: 1 place in 1 module
+  --> app/src/main.rs:9:1
+  = note: app/src/main.rs:9:1: `app::bump_vault`
+    lib::Vault
+      leaked ◀━━━ 1  app
+      kept: secret
+
+deslop-please: 1 error, well done!

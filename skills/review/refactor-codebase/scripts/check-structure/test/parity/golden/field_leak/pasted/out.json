@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "field-leak",
+      "key": "runqueue::queue::ring::RunQueue::head",
+      "message": "`RunQueue::head` is known outside `RunQueue`: 1 place in 1 module",
+      "notes": [
+        "src/queue/ring.rs:31:1: `runqueue::queue::ring::next`"
+      ],
+      "file": "src/queue/ring.rs",
+      "line": 31
+    },
+    {
+      "lint": "field-leak",
+      "key": "runqueue::queue::ring::RunQueue::items",
+      "message": "`RunQueue::items` is known outside `RunQueue`: 4 places in 1 module",
+      "notes": [
+        "src/queue/ring.rs:25:1: `runqueue::queue::ring::admit`",
+        "src/queue/ring.rs:30:1: `runqueue::queue::ring::next`",
+        "src/queue/ring.rs:36:1: `runqueue::queue::ring::backlog`",
+        "src/queue/ring.rs:40:1: `runqueue::queue::ring::drained`"
+      ],
+      "file": "src/queue/ring.rs",
+      "line": 25
+    }
+  ]
+}

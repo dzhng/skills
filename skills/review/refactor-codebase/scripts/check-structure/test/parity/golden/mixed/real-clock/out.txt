@@ -1,0 +1,37 @@
+error[module-cycle]: 2 modules in `web/src` use each other in a circle
+  --> web/src/a.ts:4:1
+  = note: members: a, b
+  = note: web/src/a.ts:4:1: `a` uses `b` by 1 item: mark
+  = note: web/src/b.ts:4:1: `b` uses `a` by 1 item: start
+    ┌─▶ a
+    │     ┃ a.ts:4  start uses mark
+    │     ▼
+    │   b
+    │     │ b.ts:4  mark uses start
+    └─────┘
+
+error[field-leak]: `Ring::items` is known outside `Ring`: 1 place in 1 module
+  --> rs/src/use_it.rs:4:1
+  = note: rs/src/use_it.rs:4:1: `core::use_it::count`
+    core::ring::Ring
+      items ◀━━━ 1  core::use_it
+      kept: head
+
+error[time-in-test]: `core::waits` uses the real clock: `std::thread::sleep`, `std::time::Instant::now`
+  --> rs/tests/waits.rs:6:1
+  = note: rs/tests/waits.rs:6:1: `std::time::Instant::now`
+  = note: rs/tests/waits.rs:7:1: `std::thread::sleep`
+  = note: rs/tests/waits.rs:8:1: `std::thread::sleep`
+    core::waits
+      ┣━▶ 2  std::thread::sleep
+      ┗━▶ 1  std::time::Instant::now
+
+error[time-in-test]: `web/src/clock.test.ts` uses the real clock: `Date.now`, `setTimeout`
+  --> web/src/clock.test.ts:2:1
+  = note: web/src/clock.test.ts:2:1: `setTimeout`
+  = note: web/src/clock.test.ts:3:1: `Date.now`
+    web/src/clock.test.ts
+      ┣━▶ 1  Date.now
+      ┗━▶ 1  setTimeout
+
+deslop-please: 4 errors, well done!

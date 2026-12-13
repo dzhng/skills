@@ -1,0 +1,62 @@
+error[module-cycle]: 2 modules in `boot::kernel` use each other in a circle
+  --> src/kernel/tasks.rs:17:1
+  = note: members: tasks, timers
+  = note: src/kernel/tasks.rs:17:1: `tasks` uses `timers` by 2 items: Timers, Timers::arm
+  = note: src/kernel/timers.rs:16:1: `timers` uses `tasks` by 2 items: Tasks, Tasks::wake
+    ┌─▶ tasks
+    │     ┃ tasks.rs:17   Tasks::spawn uses Timers::{self, arm}
+    │     ▼
+    │   timers
+    │     │ timers.rs:16  Timers::fire uses Tasks::{self, wake}
+    └─────┘
+
+error[tangle]: 2 things know each other in a circle, across 2 modules
+  --> src/kernel/tasks.rs:17:1
+  = note: members: boot::kernel::tasks::Tasks, boot::kernel::timers::Timers
+  = note: written in: boot::kernel::tasks, boot::kernel::timers
+  = note: src/kernel/tasks.rs:17:1: `boot::kernel::tasks::Tasks` knows `boot::kernel::timers::Timers` by 2 items: Timers, Timers::arm
+  = note: src/kernel/timers.rs:16:1: `boot::kernel::timers::Timers` knows `boot::kernel::tasks::Tasks` by 2 items: Tasks, Tasks::wake
+    ┌─▶ boot::kernel::tasks::Tasks
+    │     ┃ tasks.rs:17   Tasks::spawn uses Timers::{self, arm}
+    │     ▼
+    │   boot::kernel::timers::Timers
+    │     │ timers.rs:16  Timers::fire uses Tasks::{self, wake}
+    └─────┘
+
+error[tangle]: 8 things know each other in a circle, all in `boot::ring`
+  --> src/ring.rs:2:1
+  = note: members: boot::ring::A, boot::ring::B, boot::ring::C, boot::ring::D, boot::ring::E, boot::ring::F, boot::ring::G, +1 more
+  = note: src/ring.rs:2:1: `boot::ring::A` knows `boot::ring::B` by 1 item: B
+  = note: src/ring.rs:6:1: `boot::ring::B` knows `boot::ring::C` by 1 item: C
+  = note: src/ring.rs:10:1: `boot::ring::C` knows `boot::ring::D` by 1 item: D
+  = note: src/ring.rs:14:1: `boot::ring::D` knows `boot::ring::E` by 1 item: E
+  = note: src/ring.rs:18:1: `boot::ring::E` knows `boot::ring::F` by 1 item: F
+  = note: src/ring.rs:22:1: `boot::ring::F` knows `boot::ring::G` by 1 item: G
+  = note: src/ring.rs:26:1: `boot::ring::G` knows `boot::ring::H` by 1 item: H
+  = note: and 1 more tie
+    ┌─▶ boot::ring::A
+    │     ┃ ring.rs:2   A::next uses B
+    │     ▼
+    │   boot::ring::B
+    │     │ ring.rs:6   B::next uses C
+    │     ▼
+    │   boot::ring::C
+    │     │ ring.rs:10  C::next uses D
+    │     ▼
+    │   boot::ring::D
+    │     │ ring.rs:14  D::next uses E
+    │     ▼
+    │   boot::ring::E
+    │     │ ring.rs:18  E::next uses F
+    │     ▼
+    │   boot::ring::F
+    │     │ ring.rs:22  F::next uses G
+    │     ▼
+    │   boot::ring::G
+    │     │ ring.rs:26  G::next uses H
+    │     ▼
+    │   boot::ring::H
+    │     │ ring.rs:30  H::next uses A
+    └─────┘
+
+deslop-please: 3 errors, well done!

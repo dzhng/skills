@@ -1,0 +1,5 @@
+# Existing architectural debt suppressed by `deslop-please --allow`.
+# Fixing an entry here never fails CI; new issues not listed here fail.
+module-cycle boot::kernel::tasks,boot::kernel::timers
+tangle boot::kernel::tasks::Tasks,boot::kernel::timers::Timers
+tangle boot::ring::A,boot::ring::B,boot::ring::C,boot::ring::D,boot::ring::E,boot::ring::F,boot::ring::G,boot::ring::H

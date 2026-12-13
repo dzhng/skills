@@ -1,0 +1,14 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "bb6504ed437f9795acb8f775e27bba09df4656e6b0bc20c9d2eb649502b35813",
+  "args": [
+    "--lang",
+    "rust"
+  ],
+  "runs": {
+    "text": {
+      "exit": 2,
+      "stderr": "deslop-please: no rust workspace found in `<workspace>`\n"
+    }
+  }
+}

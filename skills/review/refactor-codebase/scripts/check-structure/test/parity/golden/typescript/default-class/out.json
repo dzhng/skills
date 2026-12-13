@@ -1,0 +1,30 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "web/src/kernel/tasks,web/src/kernel/timers",
+      "message": "2 modules in `web/src/kernel` use each other in a circle",
+      "notes": [
+        "members: tasks, timers",
+        "src/kernel/timers.ts:4:1: `timers` uses `tasks` by 1 item: Tasks",
+        "src/kernel/tasks.ts:4:1: `tasks` uses `timers` by 2 items: Timers, arm"
+      ],
+      "file": "src/kernel/timers.ts",
+      "line": 4
+    },
+    {
+      "lint": "field-leak",
+      "key": "web/src/queue/ring/Ring::items",
+      "message": "`Ring::items` is known outside `Ring`: 2 places in 2 modules",
+      "notes": [
+        "src/sched/policy.ts:2:1: `web/src/sched/policy/admit`",
+        "src/sched/report.ts:2:1: `web/src/sched/report/peek`, through `itemsRef`"
+      ],
+      "file": "src/sched/policy.ts",
+      "line": 2
+    }
+  ]
+}

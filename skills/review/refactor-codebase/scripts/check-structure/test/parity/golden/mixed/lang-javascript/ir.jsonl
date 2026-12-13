@@ -1,0 +1,9 @@
+{"version":0,"producer":"deslop-please"}
+{"file":{"path":"web/src/a.ts","lines":5,"module":"web/src/a","body":{"kind":"block","line":1,"children":[{"kind":"other","line":1,"name":"import"}]}}}
+{"file":{"path":"web/src/b.ts","lines":5,"module":"web/src/b","body":{"kind":"block","line":1,"children":[{"kind":"other","line":1,"name":"import"}]}}}
+{"def":{"symbol":"web","kind":"package","name":"web","language":"typescript"}}
+{"def":{"symbol":"web/src","kind":"module","name":"src","in":"web"}}
+{"def":{"symbol":"web/src/a","kind":"module","name":"a","in":"web/src"}}
+{"def":{"symbol":"web/src/b","kind":"module","name":"b","in":"web/src"}}
+{"def":{"symbol":"web/src/a::start","kind":"function","name":"start","in":"web/src/a","file":"web/src/a.ts","line":3,"exported":true,"type":{"name":"number","line":3},"body":{"kind":"block","line":3,"children":[{"kind":"return","line":4,"children":[{"kind":"call","line":4,"children":[{"kind":"name","line":4,"name":"mark","symbol":"web/src/b::mark"}]}]}]}}}
+{"def":{"symbol":"web/src/b::mark","kind":"function","name":"mark","in":"web/src/b","file":"web/src/b.ts","line":3,"exported":true,"type":{"name":"number","line":3},"body":{"kind":"block","line":3,"children":[{"kind":"return","line":4,"children":[{"kind":"op","line":4,"name":"+","children":[{"kind":"call","line":4,"children":[{"kind":"name","line":4,"name":"start","symbol":"web/src/a::start"}]},{"kind":"lit","line":4,"name":"1"}]}]}]}}}

@@ -1,0 +1,11 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "args": [],
+  "runs": {
+    "text": {
+      "exit": 2,
+      "stderr": "deslop-please: no Rust, TypeScript, Go, Python, Swift, Java or Kotlin workspace found in `<workspace>`\n"
+    }
+  }
+}

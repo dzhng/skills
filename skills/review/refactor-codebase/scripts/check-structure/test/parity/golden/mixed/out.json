@@ -1,0 +1,29 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "web/src/a,web/src/b",
+      "message": "2 modules in `web/src` use each other in a circle",
+      "notes": [
+        "members: a, b",
+        "web/src/a.ts:4:1: `a` uses `b` by 1 item: mark",
+        "web/src/b.ts:4:1: `b` uses `a` by 1 item: start"
+      ],
+      "file": "web/src/a.ts",
+      "line": 4
+    },
+    {
+      "lint": "field-leak",
+      "key": "core::ring::Ring::items",
+      "message": "`Ring::items` is known outside `Ring`: 1 place in 1 module",
+      "notes": [
+        "rs/src/use_it.rs:4:1: `core::use_it::count`"
+      ],
+      "file": "rs/src/use_it.rs",
+      "line": 4
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+error[module-cycle]: 2 modules in `gated::export` use each other in a circle
+  --> src/export.rs:5:1
+  = note: members: csv, rows
+  = note: src/export.rs:5:1: `csv` uses `rows` by 1 item: SEPARATOR
+  = note: src/export.rs:12:1: `rows` uses `csv` by 2 items: Line, Line::0
+    ┌─▶ csv
+    │     ┃ export.rs:5   header uses SEPARATOR
+    │     ▼
+    │   rows
+    │     │ export.rs:12  width uses Line::{self, 0}
+    └─────┘
+
+deslop-please: 1 error, well done!

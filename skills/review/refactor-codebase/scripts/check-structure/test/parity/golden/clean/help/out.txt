@@ -1,0 +1,43 @@
+usage: deslop-please [crate_or_mod] [--allow <path>] [--update-allow <path>]
+       [--ignore <lint>]
+       [--lang <rust|typescript|go|python|swift|java|kotlin>] [--target <triple>]
+       [-F, --features <features>] [--all-features] [--no-default-features]
+       [--json | --sarif] [--write-ir <path> | --from-ir <path>]
+
+Runs the lints (module-cycle, tangle, field-leak, shallow-module,
+wide-directory, long-file, time-in-test) on the Rust, TypeScript/JavaScript,
+Go, Python, Swift, Java and Kotlin workspace.
+
+options:
+  <crate_or_mod>               check only one crate, package, or module
+  --allow <path>               suppress listed existing debt; new errors still fail
+  --update-allow <path>        write current diagnostics to <path>
+  --ignore <lint>              ignore a lint class; may be given more than once
+                               or as a comma-separated list (e.g. wide-directory)
+  --lang <lang>                read only this language: `rust`, `typescript`
+                               (`ts`, `js`, `javascript`), `go`, `python`
+                               (`py`), `swift`, `java`, or `kotlin` (`kt`); may
+                               be given more than once; the default reads every
+                               language found
+  --json                       write diagnostics as JSON to stdout
+  --sarif                      write diagnostics as SARIF 2.1.0 to stdout
+  --write-ir <path>            write the workspace's IR to <path> (see
+                               docs/ir.md) instead of linting it
+  --from-ir <path>             lint the IR in <path> instead of reading the
+                               workspace
+  -V, --version                print the version and exit
+  -h, --help                   print this help and exit
+
+Rust configuration, as `cargo check --workspace` takes it:
+  --target <triple>            check for the target triple, not the host's
+  -F, --features <features>    space or comma separated list of features to
+                               activate; may be given more than once
+  --all-features               activate all features of every member
+  --no-default-features        do not activate the `default` feature
+
+A run checks one Rust configuration: the host's target with default features,
+unless these flags or `RUSTFLAGS` / `CARGO_ENCODED_RUSTFLAGS` choose another.
+Code behind a `cfg` that it leaves off, such as a `#[cfg(windows)]` module on
+Linux, is not checked: run once for each configuration that matters.
+
+A flag's value is the next word, or follows `=`: `--target=<triple>`.

@@ -1,0 +1,52 @@
+{
+  "ok": false,
+  "count": 4,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "web/src/a,web/src/b",
+      "message": "2 modules in `web/src` use each other in a circle",
+      "notes": [
+        "members: a, b",
+        "web/src/a.ts:4:1: `a` uses `b` by 1 item: mark",
+        "web/src/b.ts:4:1: `b` uses `a` by 1 item: start"
+      ],
+      "file": "web/src/a.ts",
+      "line": 4
+    },
+    {
+      "lint": "field-leak",
+      "key": "core::ring::Ring::items",
+      "message": "`Ring::items` is known outside `Ring`: 1 place in 1 module",
+      "notes": [
+        "rs/src/use_it.rs:4:1: `core::use_it::count`"
+      ],
+      "file": "rs/src/use_it.rs",
+      "line": 4
+    },
+    {
+      "lint": "time-in-test",
+      "key": "core::waits",
+      "message": "`core::waits` uses the real clock: `std::thread::sleep`, `std::time::Instant::now`",
+      "notes": [
+        "rs/tests/waits.rs:6:1: `std::time::Instant::now`",
+        "rs/tests/waits.rs:7:1: `std::thread::sleep`",
+        "rs/tests/waits.rs:8:1: `std::thread::sleep`"
+      ],
+      "file": "rs/tests/waits.rs",
+      "line": 6
+    },
+    {
+      "lint": "time-in-test",
+      "key": "web/src/clock.test.ts",
+      "message": "`web/src/clock.test.ts` uses the real clock: `Date.now`, `setTimeout`",
+      "notes": [
+        "web/src/clock.test.ts:2:1: `setTimeout`",
+        "web/src/clock.test.ts:3:1: `Date.now`"
+      ],
+      "file": "web/src/clock.test.ts",
+      "line": 2
+    }
+  ]
+}

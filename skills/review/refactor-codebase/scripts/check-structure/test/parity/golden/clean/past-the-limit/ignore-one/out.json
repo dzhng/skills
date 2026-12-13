@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "long-file",
+      "key": "src/kinds.rs",
+      "message": "`src/kinds.rs` is long: it has 2001 lines, more than 2000",
+      "notes": [],
+      "file": "src/kinds.rs",
+      "line": 1
+    }
+  ]
+}

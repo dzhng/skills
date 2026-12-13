@@ -1,0 +1,25 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "wide-directory",
+      "key": "src/socket/",
+      "message": "`src/socket/` is wide: it holds 16 files and directories, more than 15",
+      "notes": [
+        "16 files: datagram.rs, mod.rs, part1.rs, part10.rs, part11.rs, part12.rs, part13.rs, +9 more"
+      ],
+      "file": "src/socket/mod.rs",
+      "line": 1
+    },
+    {
+      "lint": "long-file",
+      "key": "src/kinds.rs",
+      "message": "`src/kinds.rs` is long: it has 2001 lines, more than 2000",
+      "notes": [],
+      "file": "src/kinds.rs",
+      "line": 1
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+error[field-leak]: `Flags::names` is known outside `Flags`: 1 place in 1 module
+  --> build.rs:6:1
+  = note: build.rs:6:1: `flags::main`
+    flags::flags::Flags
+      names ◀━━━ 1  flags
+      kept: target
+
+deslop-please: 1 error, well done!

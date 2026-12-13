@@ -1,0 +1,31 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "gated::console::handle,gated::console::modes",
+      "message": "2 modules in `gated::console` use each other in a circle",
+      "notes": [
+        "members: handle, modes",
+        "src/console.rs:5:1: `handle` uses `modes` by 1 item: DEFAULT",
+        "src/console.rs:12:1: `modes` uses `handle` by 2 items: Handle, Handle::0"
+      ],
+      "file": "src/console.rs",
+      "line": 5
+    },
+    {
+      "lint": "module-cycle",
+      "key": "gated::metrics::counter,gated::metrics::sink",
+      "message": "2 modules in `gated::metrics` use each other in a circle",
+      "notes": [
+        "members: counter, sink",
+        "src/metrics.rs:5:1: `counter` uses `sink` by 1 item: FLOOR",
+        "src/metrics.rs:12:1: `sink` uses `counter` by 2 items: Count, Count::0"
+      ],
+      "file": "src/metrics.rs",
+      "line": 5
+    }
+  ]
+}

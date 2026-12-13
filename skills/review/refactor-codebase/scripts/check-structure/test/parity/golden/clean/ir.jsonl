@@ -1,0 +1,14 @@
+{"version":0,"producer":"deslop-please"}
+{"file":{"path":"src/lib.rs","lines":4,"module":"clean"}}
+{"file":{"path":"src/kinds.rs","lines":7,"module":"clean::kinds"}}
+{"file":{"path":"src/socket/mod.rs","lines":7,"module":"clean::socket"}}
+{"file":{"path":"src/socket/datagram.rs","lines":5,"module":"clean::socket::datagram"}}
+{"def":{"symbol":"clean","kind":"package","name":"clean","language":"rust"}}
+{"def":{"symbol":"clean::kinds","kind":"module","name":"kinds","in":"clean"}}
+{"def":{"symbol":"clean::socket","kind":"module","name":"socket","in":"clean"}}
+{"def":{"symbol":"clean::socket::datagram","kind":"module","name":"datagram","in":"clean::socket"}}
+{"def":{"symbol":"clean::kinds::Ready","kind":"type","name":"Ready","in":"clean::kinds","file":"src/kinds.rs","line":1,"exported":true}}
+{"def":{"symbol":"clean::kinds::impl Ready","kind":"impl","name":"Ready","in":"clean::kinds","of":"clean::kinds::Ready","file":"src/kinds.rs","line":3,"type":{"name":"Ready","symbol":"clean::kinds::Ready","line":3}}}
+{"def":{"symbol":"clean::kinds::Ready::new","kind":"function","name":"Ready::new","in":"clean::kinds","of":"clean::kinds::Ready","file":"src/kinds.rs","line":4,"exported":true,"type":{"name":"Ready","symbol":"clean::kinds::Ready","line":4},"body":{"kind":"block","line":4,"children":[{"kind":"name","line":5,"name":"Ready","symbol":"clean::kinds::Ready"}]}}}
+{"def":{"symbol":"clean::socket::send_now","kind":"function","name":"send_now","in":"clean::socket","file":"src/socket/mod.rs","line":5,"exported":true,"type":{"name":"crate::kinds::Ready","symbol":"clean::kinds::Ready","line":5},"body":{"kind":"block","line":5,"children":[{"kind":"call","line":6,"children":[{"kind":"name","line":6,"name":"send","symbol":"clean::socket::datagram::send"}]}]}}}
+{"def":{"symbol":"clean::socket::datagram::send","kind":"function","name":"send","in":"clean::socket::datagram","file":"src/socket/datagram.rs","line":3,"exported":true,"type":{"name":"Ready","symbol":"clean::kinds::Ready","line":3},"body":{"kind":"block","line":3,"children":[{"kind":"call","line":4,"children":[{"kind":"name","line":4,"name":"Ready::new","symbol":"clean::kinds::Ready::new"}]}]}}}

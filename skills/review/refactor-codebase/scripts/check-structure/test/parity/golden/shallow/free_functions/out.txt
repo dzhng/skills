@@ -1,0 +1,9 @@
+error[shallow-module]: `inventory::store` is shallow: it shows 9 of its 15 functions
+  --> src/store/mod.rs:1:1
+  = note: `Store` shows 9 functions: Store::new, contains, get, insert, is_full, largest, remove, +2 more
+                  7
+    shows  ███████│██ 9
+    hides  ██████ │ 6
+    Store  ███████│██ 9
+
+deslop-please: 1 error, well done!

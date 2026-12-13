@@ -1,0 +1,15 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "long-file",
+      "key": "tests/queue/part.rs",
+      "message": "`tests/queue/part.rs` is long: it has 2002 lines, more than 2000",
+      "notes": [],
+      "file": "tests/queue/part.rs",
+      "line": 1
+    }
+  ]
+}

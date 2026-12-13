@@ -1,0 +1,19 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "module-cycle",
+      "key": "net::kinds,net::socket",
+      "message": "2 modules in `net` use each other in a circle",
+      "notes": [
+        "members: kinds, socket",
+        "src/kinds.rs:10:1: `kinds` uses `socket` by 1 item: BACKLOG_MOST",
+        "src/socket.rs:5:1: `socket` uses `kinds` by 2 items: Stream, Stream::new"
+      ],
+      "file": "src/kinds.rs",
+      "line": 10
+    }
+  ]
+}

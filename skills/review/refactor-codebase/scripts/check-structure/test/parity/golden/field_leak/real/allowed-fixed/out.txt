@@ -1,0 +1,2 @@
+note: 2 allowed entries in ../given.allow are now fixed (run `deslop-please --update-allow ../given.allow` to tighten it)
+deslop-please: ok

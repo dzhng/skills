@@ -1,0 +1,8 @@
+error[field-leak]: `Args::verbose` is known outside `Args`: 1 place in 1 module
+  --> src/main.rs:5:1
+  = note: src/main.rs:5:1: `wt::main`
+    wt::cli::Args
+      verbose ◀━━━ 1  wt
+      kept: quiet
+
+deslop-please: 1 error, well done!

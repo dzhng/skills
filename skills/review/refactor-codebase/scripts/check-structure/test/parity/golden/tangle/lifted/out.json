@@ -1,0 +1,20 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "tangle",
+      "key": "boot::kernel::Tasks,boot::kernel::timers::Timers",
+      "message": "2 things know each other in a circle, across 2 modules",
+      "notes": [
+        "members: boot::kernel::Tasks, boot::kernel::timers::Timers",
+        "written in: boot::kernel, boot::kernel::timers",
+        "src/kernel/mod.rs:19:1: `boot::kernel::Tasks` knows `boot::kernel::timers::Timers` by 2 items: Timers, Timers::arm",
+        "src/kernel/timers.rs:16:1: `boot::kernel::timers::Timers` knows `boot::kernel::Tasks` by 2 items: Tasks, Tasks::wake"
+      ],
+      "file": "src/kernel/mod.rs",
+      "line": 19
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "ok": false,
+  "count": 1,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "shallow-module",
+      "key": "inventory::store",
+      "message": "`inventory::store` is shallow: it shows 9 of its 15 functions",
+      "notes": [
+        "`Store` shows 9 functions: Store::contains, Store::get, Store::insert, Store::is_full, Store::new, Store::remove, Store::room, +2 more"
+      ],
+      "file": "src/store/mod.rs",
+      "line": 1
+    }
+  ]
+}

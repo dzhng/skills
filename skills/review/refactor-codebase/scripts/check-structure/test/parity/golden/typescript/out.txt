@@ -1,0 +1,56 @@
+error[module-cycle]: 2 modules in `web/src` use each other in a circle
+  --> src/queue/ring.ts:9:1
+  = note: members: clock, queue
+  = note: src/queue/ring.ts:9:1: `queue` uses `clock` by 1 item: tick
+  = note: src/clock.ts:4:1: `clock` uses `queue` by 2 items: Ring, shown
+    ┌─▶ queue
+    │     ┃ queue/ring.ts:9  push uses tick
+    │     ▼
+    │   clock
+    │     │ clock.ts:4       tick uses Ring, shown
+    └─────┘
+
+error[module-cycle]: 2 modules in `web/src/kernel` use each other in a circle
+  --> src/kernel/timers.ts:4:1
+  = note: members: tasks, timers
+  = note: src/kernel/timers.ts:4:1: `timers` uses `tasks` by 1 item: Tasks
+  = note: src/kernel/tasks.ts:4:1: `tasks` uses `timers` by 2 items: Timers, arm
+    ┌─▶ timers
+    │     ┃ timers.ts:4  fire uses Tasks
+    │     ▼
+    │   tasks
+    │     │ tasks.ts:4   schedule uses Timers, arm
+    └─────┘
+
+error[tangle]: 2 things know each other in a circle, across 2 modules
+  --> src/queue/ring.ts:9:1
+  = note: members: web/src/clock/tick, web/src/queue/ring/Ring
+  = note: written in: web/src/clock, web/src/queue/ring
+  = note: src/queue/ring.ts:9:1: `web/src/queue/ring/Ring` knows `web/src/clock/tick` by 1 item: tick
+  = note: src/clock.ts:4:1: `web/src/clock/tick` knows `web/src/queue/ring/Ring` by 2 items: Ring, shown
+    ┌─▶ web/src/queue/ring/Ring
+    │     ┃ queue/ring.ts:9  push uses tick
+    │     ▼
+    │   web/src/clock/tick
+    │     │ clock.ts:4       tick uses Ring, shown
+    └─────┘
+
+error[field-leak]: `Ring::head` is known outside `Ring`: 1 place in 1 module
+  --> src/sched/policy.ts:9:1
+  = note: src/sched/policy.ts:9:1: `web/src/sched/policy/next`
+    web/src/queue/ring/Ring
+      head ◀━━━ 1  web/src/sched/policy
+      also known outside: items
+      kept: limit
+
+error[field-leak]: `Ring::items` is known outside `Ring`: 2 places in 2 modules
+  --> src/sched/policy.ts:4:1
+  = note: src/sched/policy.ts:4:1: `web/src/sched/policy/admit`
+  = note: src/sched/report.ts:4:1: `web/src/sched/report/backlog`
+    web/src/queue/ring/Ring
+      items ◀━┳━ 1  web/src/sched/policy
+              ┗━ 1  web/src/sched/report
+      also known outside: head
+      kept: limit
+
+deslop-please: 5 errors, well done!

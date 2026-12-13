@@ -1,0 +1,13 @@
+error[module-cycle]: 2 modules in `gated::metrics` use each other in a circle
+  --> src/metrics.rs:5:1
+  = note: members: counter, sink
+  = note: src/metrics.rs:5:1: `counter` uses `sink` by 1 item: FLOOR
+  = note: src/metrics.rs:12:1: `sink` uses `counter` by 2 items: Count, Count::0
+    ┌─▶ counter
+    │     ┃ metrics.rs:5   start uses FLOOR
+    │     ▼
+    │   sink
+    │     │ metrics.rs:12  flush uses Count::{self, 0}
+    └─────┘
+
+deslop-please: 1 error, well done!

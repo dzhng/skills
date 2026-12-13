@@ -1,0 +1,29 @@
+{
+  "ok": false,
+  "count": 2,
+  "fixed_allowed": 0,
+  "diagnostics": [
+    {
+      "lint": "field-leak",
+      "key": "runqueue::queue::ring::RunQueue::head",
+      "message": "`RunQueue::head` is known outside `RunQueue`: 2 places in 1 module",
+      "notes": [
+        "src/sched/policy.rs:7:1: `runqueue::sched::policy::admit`, through `RunQueue::parts_mut`",
+        "src/sched/policy.rs:13:1: `runqueue::sched::policy::next`, through `RunQueue::parts_mut`"
+      ],
+      "file": "src/sched/policy.rs",
+      "line": 7
+    },
+    {
+      "lint": "field-leak",
+      "key": "runqueue::queue::ring::RunQueue::items",
+      "message": "`RunQueue::items` is known outside `RunQueue`: 2 places in 1 module",
+      "notes": [
+        "src/sched/policy.rs:7:1: `runqueue::sched::policy::admit`, through `RunQueue::parts_mut`",
+        "src/sched/policy.rs:13:1: `runqueue::sched::policy::next`, through `RunQueue::parts_mut`"
+      ],
+      "file": "src/sched/policy.rs",
+      "line": 7
+    }
+  ]
+}

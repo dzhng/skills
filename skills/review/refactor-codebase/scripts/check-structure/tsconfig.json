@@ -12,5 +12,6 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["src", "dev", "test", "vendor/web-tree-sitter/web-tree-sitter.d.ts"]
+  "include": ["src", "dev", "test", "vendor/web-tree-sitter/web-tree-sitter.d.ts"],
+  "exclude": ["test/fixtures"]
 }

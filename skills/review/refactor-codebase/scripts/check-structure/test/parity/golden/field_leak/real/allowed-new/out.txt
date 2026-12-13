@@ -1,0 +1,38 @@
+error[tangle]: 8 things know each other in a circle, all in `runqueue::ring`
+  --> src/lib.rs:6:1
+  = note: members: runqueue::ring::A, runqueue::ring::B, runqueue::ring::C, runqueue::ring::D, runqueue::ring::E, runqueue::ring::F, runqueue::ring::G, +1 more
+  = note: src/lib.rs:6:1: `runqueue::ring::A` knows `runqueue::ring::B` by 1 item: B
+  = note: src/lib.rs:7:1: `runqueue::ring::B` knows `runqueue::ring::C` by 1 item: C
+  = note: src/lib.rs:8:1: `runqueue::ring::C` knows `runqueue::ring::D` by 1 item: D
+  = note: src/lib.rs:9:1: `runqueue::ring::D` knows `runqueue::ring::E` by 1 item: E
+  = note: src/lib.rs:10:1: `runqueue::ring::E` knows `runqueue::ring::F` by 1 item: F
+  = note: src/lib.rs:11:1: `runqueue::ring::F` knows `runqueue::ring::G` by 1 item: G
+  = note: src/lib.rs:12:1: `runqueue::ring::G` knows `runqueue::ring::H` by 1 item: H
+  = note: and 1 more tie
+    ┌─▶ runqueue::ring::A
+    │     ┃ lib.rs:6   A::0 uses B
+    │     ▼
+    │   runqueue::ring::B
+    │     │ lib.rs:7   B::0 uses C
+    │     ▼
+    │   runqueue::ring::C
+    │     │ lib.rs:8   C::0 uses D
+    │     ▼
+    │   runqueue::ring::D
+    │     │ lib.rs:9   D::0 uses E
+    │     ▼
+    │   runqueue::ring::E
+    │     │ lib.rs:10  E::0 uses F
+    │     ▼
+    │   runqueue::ring::F
+    │     │ lib.rs:11  F::0 uses G
+    │     ▼
+    │   runqueue::ring::G
+    │     │ lib.rs:12  G::0 uses H
+    │     ▼
+    │   runqueue::ring::H
+    │     │ lib.rs:13  H::0 uses A
+    └─────┘
+
+note: 2 allowed entries in ../given.allow are now fixed (run `deslop-please --update-allow ../given.allow` to tighten it)
+deslop-please: 1 error, well done!

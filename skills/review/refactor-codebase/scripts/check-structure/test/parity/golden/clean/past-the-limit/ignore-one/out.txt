@@ -1,0 +1,6 @@
+error[long-file]: `src/kinds.rs` is long: it has 2001 lines, more than 2000
+  --> src/kinds.rs:1:1
+                            2000
+    lines  ████████████████████│█ 2001
+
+deslop-please: 1 error, well done!

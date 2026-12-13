@@ -1,0 +1,25 @@
+error[module-cycle]: 2 modules in `gated::export` use each other in a circle
+  --> src/export.rs:5:1
+  = note: members: csv, rows
+  = note: src/export.rs:5:1: `csv` uses `rows` by 1 item: SEPARATOR
+  = note: src/export.rs:12:1: `rows` uses `csv` by 2 items: Line, Line::0
+    ┌─▶ csv
+    │     ┃ export.rs:5   header uses SEPARATOR
+    │     ▼
+    │   rows
+    │     │ export.rs:12  width uses Line::{self, 0}
+    └─────┘
+
+error[module-cycle]: 2 modules in `gated::metrics` use each other in a circle
+  --> src/metrics.rs:5:1
+  = note: members: counter, sink
+  = note: src/metrics.rs:5:1: `counter` uses `sink` by 1 item: FLOOR
+  = note: src/metrics.rs:12:1: `sink` uses `counter` by 2 items: Count, Count::0
+    ┌─▶ counter
+    │     ┃ metrics.rs:5   start uses FLOOR
+    │     ▼
+    │   sink
+    │     │ metrics.rs:12  flush uses Count::{self, 0}
+    └─────┘
+
+deslop-please: 2 errors, well done!

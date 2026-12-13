@@ -1,0 +1,13 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "31039c468a82ec24f8e9754b70ce5969ca90380acb3fc0d56e852122036f7df3",
+  "args": [
+    "-V"
+  ],
+  "runs": {
+    "text": {
+      "exit": 0,
+      "stderr": ""
+    }
+  }
+}

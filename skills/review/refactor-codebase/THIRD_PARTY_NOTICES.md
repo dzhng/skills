@@ -8,6 +8,12 @@ commit `18337978d886e819c96e540740fe81cf1ec11c1f`. Ported paths, upstream →
 here (under `scripts/check-structure/`):
 
 - `src/treesitter/mod.rs` (`STACK`, `line_count`) → `src/parse/host.ts`, `src/util/text.ts`
+- `tests/fixtures/` and `tests/variants/` for the Rust and TypeScript fixtures,
+  copied unchanged except that `mixed` leaves out its Go and Python parts →
+  `test/fixtures/upstream/`
+- `tests/end_to_end.rs` (`workspace()` and the scenario cases) →
+  `test/parity/materialize.ts`, `test/parity/corpus.ts`
+- the output of deslop-please on those cases → `test/parity/golden/`
 
 ```
 MIT License

@@ -1,0 +1,14 @@
+{
+  "oracle": "18337978d886e819c96e540740fe81cf1ec11c1f",
+  "inputs": "62715f5bfe05c977645b98d7b8bc8ff65aa58e4e69c2bd15d9c83fac84bc0c13",
+  "args": [
+    "--lang",
+    "go"
+  ],
+  "runs": {
+    "text": {
+      "exit": 2,
+      "stderr": "deslop-please: no go workspace found in `<workspace>`\n"
+    }
+  }
+}
