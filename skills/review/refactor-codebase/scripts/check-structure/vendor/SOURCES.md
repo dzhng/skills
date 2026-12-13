@@ -37,10 +37,6 @@ sha256 below, and that every vendored file but our own (below) has a row.
 | `smol-toml/dist/util.js` | npm `smol-toml@1.9.1` | `6327e40efd957128da15867c3a32293950a925570b457b1b78c735452cebc08e` |
 | `smol-toml/package.json` | npm `smol-toml@1.9.1` | `d7ad6488e35b31d46bac6412d2d35225db4d693f02a415d872714ceb7e3d7138` |
 
-Licenses: `web-tree-sitter/LICENSE`, `grammars/LICENSE-tree-sitter-rust` (from
-the v0.24.2 tag), `grammars/LICENSE-tree-sitter-typescript`,
-`ignore/LICENSE-MIT` and `smol-toml/LICENSE`.
-
 ## Why these versions
 
 The grammars match the crates the original Rust tool is built with

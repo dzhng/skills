@@ -38,7 +38,7 @@ class InvalidUtf8 extends Error {
 
 const STRICT = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
-/** `bytes` as `String::from_utf8` reads them, a byte order mark kept: valid
+/** `bytes` as `read_to_string` decodes them, a byte order mark kept: valid
  * UTF-8, or an `InvalidUtf8`. */
 export function decodeUtf8(bytes: Uint8Array): string {
   try {

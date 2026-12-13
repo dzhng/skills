@@ -30,8 +30,8 @@ import { ASK } from '../../../lower/lowered.ts';
 import { type Parsers, SourceText } from '../../../parse/grammars.ts';
 import { allChildren, hasChild, namedChildren, same } from '../../../parse/node.ts';
 import { attributesOf, built, type CfgContext, ofAttrs } from '../cfg.ts';
-import { defKind } from './syntax.ts';
-import { inUseDeclaration, pathHandledElsewhere, TypeReader, typeArguments, typeNameIsDefinition } from './types.ts';
+import { defKind, inUseDeclaration, pathHandledElsewhere, typeArguments, typeNameIsDefinition } from './syntax.ts';
+import { TypeReader } from './types.ts';
 
 /** Whether an identifier is read where an expression goes, rather than named
  * by syntax that declares it or reads it otherwise. */
