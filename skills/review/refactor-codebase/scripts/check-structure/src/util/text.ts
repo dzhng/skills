@@ -25,6 +25,13 @@ const TRIM = new RegExp(`^[${WHITE_SPACE}]+|[${WHITE_SPACE}]+$`, 'g');
 const TRIM_START = new RegExp(`^[${WHITE_SPACE}]+`);
 const TRIM_END = new RegExp(`[${WHITE_SPACE}]+$`);
 
+const IS_WHITE_SPACE = new RegExp(`^[${WHITE_SPACE}]$`);
+
+/** `char::is_whitespace`. */
+export function isWhiteSpace(c: string): boolean {
+  return IS_WHITE_SPACE.test(c);
+}
+
 export function rustTrim(text: string): string {
   return text.replace(TRIM, '');
 }

@@ -23,7 +23,7 @@ the oracle on every golden.
   every case, compared field by field: lint, key, message, notes, file and
   line.
 - **Live L1:**
-  - On this repo's oracle IR: the same 5 diagnostics.
+  - On this repo's live oracle IR: the oracle's own diagnostics for that commit.
   - On upstream's oracle IR: 0 diagnostics.
 
 ## Delegated

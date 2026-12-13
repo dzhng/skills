@@ -21,6 +21,7 @@ here (under `scripts/check-structure/`):
 - `src/ir/tests.rs` → `src/ir/model.test.ts`
 - `src/tree.rs` → `src/model/tree.ts`
 - `src/language.rs` (Rust and TypeScript only) → `src/model/language.ts`
+- `src/configuration.rs` → `src/workspace/configuration.ts`
 
 ```
 MIT License

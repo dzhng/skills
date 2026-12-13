@@ -37,7 +37,7 @@ back reproduces the file byte for byte.
 - Port `src/ir/tests.rs` (9 tests).
 - **L0** passes on:
   - every golden `ir.jsonl`;
-  - the live oracle IR of this repo (16 MB) and of upstream with
+  - the live oracle IR of this repo (about 17 MB) and of upstream with
     `--lang rust` (8.5 MB), when `$CHECK_STRUCTURE_ORACLE` is set.
 - A synthetic IR line nested 8,192 deep reads; 8,193 is rejected with
   upstream's message.

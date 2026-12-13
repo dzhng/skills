@@ -15,7 +15,7 @@ default.
 
 - `node dev/lower.ts <file.ts>`
 - From this repo's root: `node skills/review/refactor-codebase/scripts/check-structure/check-structure.mjs --json`
-  lists the same 5 diagnostics as the oracle.
+  lists the same diagnostics as the oracle run live at the same commit.
 
 ## Gate
 

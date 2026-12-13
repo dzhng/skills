@@ -2,7 +2,8 @@
 
 ## Next Agent Prompt
 
-*Status (2026-12-13):* slice 01 done. Next: slices 02→06 (the lint half) and
+*Status (2026-12-13):* slices 01–03 done, plus `src/workspace/configuration.ts`
+(ported early because both tracks need it). Next: 04→06 (the lint half) and
 07→08 (the parser half), which can run in parallel. Tests:
 `npm run test:check-structure`. Type check: `npm run typecheck:check-structure`.
 Decisions made during the build go in [decisions.md](decisions.md).
@@ -37,8 +38,8 @@ On the machine this was built on, the checkout and its build are at
 **Checklist**
 
 - [x] 01 [Foundations and parser spike](slices/01-foundations-and-parser-spike.md)
-- [ ] 02 [Parity harness and goldens](slices/02-parity-harness-and-goldens.md)
-- [ ] 03 [IR model and codec](slices/03-ir-model-and-codec.md)
+- [x] 02 [Parity harness and goldens](slices/02-parity-harness-and-goldens.md)
+- [x] 03 [IR model and codec](slices/03-ir-model-and-codec.md)
 - [ ] 04 [Analysis, graph, module-cycle, tangle](slices/04-analysis-graph-cycles-tangles.md)
 - [ ] 05 [Remaining lints and check()](slices/05-remaining-lints.md)
 - [ ] 06 [Report, allow list, CLI on IR](slices/06-report-allow-cli.md)
@@ -81,6 +82,8 @@ Everyone who installs the skills gets it without Rust, a native binary or
 | Kept: `--target`, `-F/--features`, `--all-features`, `--no-default-features`, the positional `<crate_or_mod>` scope, `-V`, `-h` | They are agent-facing and the user left them to me ("it's for YOU"). The cfg flags decide which Rust code is seen, and upstream's gated tests need them. The scope lets an agent check only the module it touched | me |
 | Dropped: SARIF, `--from-ir`, the Go, Python, Swift and JVM frontends | Not needed | user |
 | Upstream's output is committed as goldens | `node --test` proves parity anywhere, without Rust. Real repos are compared live only | user |
+| `mixed` is copied without its Go and Python parts | Those languages are out; the oracle then sees the same files as the port | me |
+| Live runs on this repo compare against the oracle's live output, not a fixed count | The copied fixtures (with their `Cargo.toml` and `package.json`) are part of this repo now, so the oracle's diagnostics on it change as the repo does | me |
 | No compat or migrations | It's a new feature | default |
 | Rust grammar: the **v0.24.2** `tree-sitter-rust.wasm` from the GitHub release, not npm's 0.24.0 | Upstream's `Cargo.lock` pins 0.24.2. npm 0.24.0's `grammar.json` differs (`unsafe extern`, `&raw const`, `string_close`). The 0.24.2 release WASM was tried in web-tree-sitter 0.25.10 and parses both | me (draft C recon) |
 | TS grammars: npm `tree-sitter-typescript@0.23.2` | Its `grammar.json` and `parser.c` are byte-identical to the crate upstream uses | me (draft C recon) |
@@ -119,7 +122,7 @@ Everyone who installs the skills gets it without Rust, a native binary or
   Kept tests: about 200 unit tests and about 26 of the 43 end-to-end tests.
 - How deterministic the oracle is (measured): `--write-ir` and `--json` were
   byte-identical across repeated runs on all 12 Rust/TS fixtures, on this repo
-  (157 files, 16 MB IR, 5 diagnostics) and on upstream itself (`--lang rust`:
+  (157 files, 16 MB IR, 5 diagnostics, before the fixtures were copied in) and on upstream itself (`--lang rust`:
   111 files, 8.5 MB IR, 0 diagnostics, 0.38 s).
 
 ## Invariants (every slice inherits these)
