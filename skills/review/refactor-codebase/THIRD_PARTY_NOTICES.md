@@ -31,10 +31,11 @@ here (under `scripts/check-structure/`):
   `test/support/lang-uses.ts`, `src/analysis/lang/{rust,typescript}.test.ts`
 - `src/graph/mod.rs`, `src/graph/components.rs` → `src/graph/graph.ts`,
   `src/graph/components.ts`
-- `src/lint/mod.rs` → `src/lint/diagnostic.ts`, `src/lint/circle.ts`,
-  `src/lint/naming.ts`
-- `src/lint/cycles.rs`, `src/lint/tangles.rs` → `src/lint/cycles.ts`,
-  `src/lint/tangles.ts`
+- `src/lint/mod.rs` (the diagnostic, ties, names) → `src/lint/diagnostic.ts`,
+  `src/lint/circle.ts`, `src/lint/naming.ts`
+- `src/lint/mod.rs` (`check`, `resolve_node`) → `src/lint/check.ts`
+- `src/lint/{cycles,tangles,leaks,shallow,layout,clocks}.rs` →
+  `src/lint/{cycles,tangles,leaks,shallow,layout,clocks}.ts`
 
 ```
 MIT License
