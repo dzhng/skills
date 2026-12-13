@@ -14,6 +14,13 @@ here (under `scripts/check-structure/`):
 - `tests/end_to_end.rs` (`workspace()` and the scenario cases) →
   `test/parity/materialize.ts`, `test/parity/corpus.ts`
 - the output of deslop-please on those cases → `test/parity/golden/`
+- `src/ir/mod.rs`, `src/ir/types.rs` → `src/ir/model.ts`
+- `src/ir/json.rs` → `src/ir/jsonl.ts`
+- `src/ir/validate.rs` → `src/ir/validate.ts`
+- `src/ir/print.rs` → `src/ir/print.ts`
+- `src/ir/tests.rs` → `src/ir/model.test.ts`
+- `src/tree.rs` → `src/model/tree.ts`
+- `src/language.rs` (Rust and TypeScript only) → `src/model/language.ts`
 
 ```
 MIT License
