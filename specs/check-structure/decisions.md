@@ -118,3 +118,59 @@ pass; consolidated when the spec closes.
     it was rejected because real repos hit it.
 
   *Sound.*
+
+## Slice 09 (delegated: bind and the Rust end to end)
+
+- **Bind drops the Swift, Go, Python and JVM paths** (package decls, member
+  imports, extensions, supertypes, `inherited`, implicit self/this). Only those
+  languages fill them. The `HOLDERS` and `typing.*` tables stay verbatim,
+  because they also decide what TS and Rust resolve to. *Sound.*
+- **`src/bind/binder.ts` holds the shared state, and the passes are functions
+  over it.** Upstream's split, where every module reaches back into `Binder`,
+  would make directory cycles that the tool reports in itself. *Sound.*
+- **The `ir()` pipeline and the list of frontends live in
+  `src/cli/source.ts`,** not `src/workspace/`, to avoid a workspace ↔ bind
+  cycle. **`allow.ts` moved into `src/cli/`,** its only user, after `src/` was
+  reported as a wide directory. *Sound; the README layout is updated.*
+- **`Tree.clone()` was added,** so that marking test-only modules works on a
+  copy while `bindImport` still sees the layout's own tree, as upstream does.
+  *Sound.*
+- **`dropped-surface` is implemented as decided.** The oracle's output is ignored.
+  The port must exit 2, print nothing to stdout, write no files, and start
+  stderr with `unexpected argument '` or, for `--lang go`,
+  `'…' is not a language`. *Sound.*
+- **Parity runs one subtest per case.** A case whose golden IR has a TS package
+  is skipped as "awaiting TS frontend" until slice 11. *Provisional: slice 11
+  removes the skip.*
+- **Speed:** on upstream's repo, `--lang rust`, the port takes 0.85 s and the
+  oracle 0.19 s. Tests don't time anything, because a test that reads the clock
+  is itself a `time-in-test` finding. *Within slice 12's budget.*
+
+## Slice 10 (delegated: TS discovery and the resolver)
+
+- **The resolver ports more than the slice listed:**
+  - project references, `rootDirs` and `${configDir}`;
+  - the `exports` and `imports` maps, and `NODE_PATH`;
+  - query and fragment parsing;
+  - tsconfig `include`/`exclude`/`files` ownership, with a port of fast-glob's
+    matcher;
+  - bare-package `extends`.
+
+  Upstream's automatic tsconfig option reaches all of these, and one real repo
+  showed 3,280 mismatches without references. Checked against the real
+  `oxc_resolver 11.24.3`: about 108k imports across 9 repos, 0 differences.
+  *Sound.*
+- **Unsupported cases throw a separate `Unsupported` error** that no swallowing
+  path catches, so they can never fall through to a guess. They are a `file://`
+  specifier, an `extends` that is a `#` subpath import, and a tsconfig written
+  as a JSON array. *Sound.*
+- **JSONC comment stripping is a port of json-strip-comments** (Apache-2.0,
+  with its license in the notices), not a vendored file. *Sound.*
+- **The resolver returns `undefined`, not `null`,** as the rest of the
+  codebase does. *Sound.*
+- **Known unmodeled gaps:**
+  - serde rejecting a tsconfig with a duplicate field;
+  - simd-json iterating `exports` objects with more than 32 keys in hash order;
+  - integer-like JSON keys, which JavaScript reorders.
+
+  *Accepted: very unlikely, and noted here.*

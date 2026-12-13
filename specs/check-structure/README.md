@@ -2,9 +2,10 @@
 
 ## Next Agent Prompt
 
-*Status (2026-12-13):* slices 01–08 done. Next: slice 09 (bind, and the Rust
-end to end), where the two tracks join. Then 10 → 11 → 12, in order.
-Known red case for 09: `clean/dropped-sarif` (see `decisions.md`). Tests:
+*Status (2026-12-13):* slices 01–10 done. Rust runs end to end, byte-exact
+with the oracle, including live on upstream's repo (port 0.85 s, oracle 0.19 s).
+Next: slice 11 (TS lowering; then the 9 cases skipped as "awaiting TS frontend"
+must pass), then 12. Tests:
 `npm run test:check-structure`. Type check: `npm run typecheck:check-structure`.
 Decisions made during the build go in [decisions.md](decisions.md).
 
@@ -45,8 +46,8 @@ On the machine this was built on, the checkout and its build are at
 - [x] 06 [Report, allow list, CLI on IR](slices/06-report-allow-cli.md)
 - [x] 07 [Workspace scaffolding and Rust discovery](slices/07-workspace-and-rust-discovery.md)
 - [x] 08 [Rust lowering](slices/08-rust-lowering.md)
-- [ ] 09 [Bind and the Rust end to end](slices/09-bind-and-rust-end-to-end.md)
-- [ ] 10 [TS discovery and resolver](slices/10-ts-discovery-and-resolver.md)
+- [x] 09 [Bind and the Rust end to end](slices/09-bind-and-rust-end-to-end.md)
+- [x] 10 [TS discovery and resolver](slices/10-ts-discovery-and-resolver.md)
 - [ ] 11 [TS lowering and the TS end to end](slices/11-ts-lowering-and-end-to-end.md)
 - [ ] 12 [Ship: skill wiring, install smoke test, performance](slices/12-ship.md)
 
@@ -236,8 +237,8 @@ skills/review/refactor-codebase/
     src/
       name.ts util/{order,text}.ts
       model/{tree,language}.ts ir/{model,jsonl,validate,print}.ts
-      analysis/… graph/… lint/… report/{text,json,picture,color}.ts allow.ts
-      cli/{args,run,main}.ts
+      analysis/… graph/… lint/… report/{text,json,picture,color}.ts
+      cli/{args,run,main,source,allow}.ts     # source.ts: the ir() pipeline and the list of frontends
       parse/{grammars,host}.ts
       workspace/{layout,walk,gitignore,root,glob,toml,pnpm,configuration}.ts
       lower/lowered.ts lang/rust/… lang/typescript/… bind/…
