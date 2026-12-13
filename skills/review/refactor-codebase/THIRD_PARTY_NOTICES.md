@@ -44,6 +44,24 @@ here (under `scripts/check-structure/`):
 - `src/main.rs` (the arguments, the run and the exit code, without SARIF and
   `--from-ir`) → `src/cli/args.ts`, `src/cli/run.ts`, `src/cli/main.ts`
 - `tests/ir_round_trip.rs` (its contract) → `src/lint/check.test.ts`
+- `src/treesitter/mod.rs` (`workspace_root`, its Cargo and JavaScript
+  manifests, and `load`) → `src/workspace/root.ts`, `src/workspace/load.ts`
+- `src/treesitter/lang/mod.rs` (`WorkspaceLayout`, `DiscoveredFile`,
+  `ResolvedImport`, `LanguageFrontend`, `relative_path` and the glob helpers) →
+  `src/workspace/layout.ts`, `src/workspace/path.ts`, `src/workspace/glob.ts`
+- `src/treesitter/mod.rs` (`ir`, reading and lowering each file) →
+  `src/workspace/load.ts`
+- `src/treesitter/bind/mod.rs` and `bind/emit.rs` (the files, packages and
+  modules binding writes) → `src/lower/ir-before-bind.ts`
+- `src/treesitter/lowered.rs` → `src/lower/lowered.ts`
+- `src/treesitter/lang/rust/cfg.rs` → `src/lang/rust/cfg.ts`
+- `src/treesitter/lang/rust/discovery.rs` → `src/lang/rust/discovery.ts`
+- `src/treesitter/lang/rust/mod.rs` (`RustFrontend` and its tests) →
+  `src/lang/rust/frontend.ts`, `src/lang/rust/frontend.test.ts`
+- `src/treesitter/lang/rust/imports.rs` → `src/lang/rust/imports.ts`
+- `src/treesitter/lang/rust/lower/` (`mod.rs`, `expr.rs`, `locals.rs`,
+  `types.rs`, `tests.rs`) → `src/lang/rust/lower/` (`lower.ts`, `expr.ts`,
+  `locals.ts`, `types.ts`, `lower.test.ts`)
 
 ```
 MIT License
@@ -72,5 +90,11 @@ SOFTWARE.
 ## Vendored packages
 
 `scripts/check-structure/vendor/` holds web-tree-sitter (MIT), tree-sitter-rust
-(MIT) and tree-sitter-typescript (MIT), each with its license.
+(MIT), tree-sitter-typescript (MIT), smol-toml (BSD-3-Clause) and ignore (MIT),
+each with its license.
+
+`src/workspace/walk.ts` and `src/workspace/gitignore.ts` follow the walk and
+the ignore-file precedence of the Rust crate
+[`ignore`](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore)
+0.4.35 (MIT or Unlicense), `WalkBuilder` with its standard filters.
 `vendor/SOURCES.md` lists every file, its source and its sha256.

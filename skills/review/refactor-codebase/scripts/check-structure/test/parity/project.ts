@@ -50,13 +50,16 @@ export type UnboundDef = {
   line?: number;
   kind: string;
   name: string;
+  test?: true;
+  exported?: true;
   type?: unknown;
   params?: unknown;
   body?: unknown;
+  implements?: unknown;
+  bounds?: unknown;
+  annotations?: unknown;
 };
 
-/** The last segment of a def's name, outside any brackets: `Ready::new` is
- * `new`, `<u64 as Display>::fmt` is `fmt`. */
 export function leafName(name: string): string {
   let depth = 0;
   let start = 0;
@@ -69,8 +72,12 @@ export function leafName(name: string): string {
   return name.slice(start);
 }
 
-/** A copy of `value` with every `symbol` key left out, at any depth. */
-export function withoutSymbols(value: unknown): unknown {
+/**
+ * A copy of `value` with what binding writes left out, at any depth:
+ * - every `symbol`;
+ * - the `optional` form, which binding gives a type it finds is `Option`.
+ */
+export function withoutBinding(value: unknown): unknown {
   const root: { value?: unknown } = {};
   // Iterative: a body nests thousands deep.
   const stack: [unknown, (copy: unknown) => void][] = [[value, (copy) => (root.value = copy)]];
@@ -84,7 +91,7 @@ export function withoutSymbols(value: unknown): unknown {
       const copy: JsonObject = {};
       put(copy);
       for (const [key, item] of Object.entries(from)) {
-        if (key === 'symbol') continue;
+        if (key === 'symbol' || (key === 'form' && item === 'optional')) continue;
         copy[key] = undefined;
         stack.push([item, (c) => (copy[key] = c)]);
       }
@@ -95,15 +102,21 @@ export function withoutSymbols(value: unknown): unknown {
   return root.value;
 }
 
-/** L3's view of one def: where it is, its kind and bare name, and its type,
- * parameters and body with no symbol bound. A lowered def projects through
- * this too. */
+/** L3's view of one def: where it is, its kind and bare name, whether it is
+ * test code and exported, and its types and code with nothing bound. An `impl`
+ * block's name is binding's: lowering writes none. A lowered def projects
+ * through this too. */
 export function unboundDef(def: JsonObject): UnboundDef {
-  const projected: UnboundDef = { kind: def.kind as string, name: leafName(def.name as string) };
+  const projected: UnboundDef = {
+    kind: def.kind as string,
+    name: def.kind === 'impl' ? '' : leafName(def.name as string),
+  };
   if (def.file !== undefined) projected.file = def.file as string;
   if (def.line !== undefined) projected.line = def.line as number;
-  for (const key of ['type', 'params', 'body'] as const) {
-    if (def[key] !== undefined) projected[key] = withoutSymbols(def[key]);
+  if (def.test === true) projected.test = true;
+  if (def.exported === true) projected.exported = true;
+  for (const key of ['type', 'params', 'body', 'implements', 'bounds', 'annotations'] as const) {
+    if (def[key] !== undefined) projected[key] = withoutBinding(def[key]);
   }
   return projected;
 }

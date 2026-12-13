@@ -20,6 +20,29 @@ export function hostOs(): string {
   }
 }
 
+/** `std::env::consts::ARCH` for the host Node runs on. An architecture Rust
+ * does not name otherwise keeps Node's name. */
+export function hostArch(): string {
+  switch (process.arch as string) {
+    case 'x64':
+      return 'x86_64';
+    case 'arm64':
+      return 'aarch64';
+    case 'ia32':
+      return 'x86';
+    case 'ppc':
+      return 'powerpc';
+    case 'ppc64':
+      return 'powerpc64';
+    case 'loong64':
+      return 'loongarch64';
+    case 'mipsel':
+      return 'mips';
+    default:
+      return process.arch;
+  }
+}
+
 /** `--target`, `--features`, `--all-features` and `--no-default-features`, as
  * `cargo check --workspace` reads them: a feature is turned on in every member
  * that has it, and `member/feature` in that member only. */

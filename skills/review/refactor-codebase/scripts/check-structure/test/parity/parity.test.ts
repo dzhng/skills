@@ -27,6 +27,8 @@ import {
   runOracle,
   runPort,
 } from './oracle.ts';
+import { loweredDefs, oracleIr, portIr, rustPart } from './frontend.ts';
+import { type IrJson, parseIrJson, projectLayout, projectUnbound } from './project.ts';
 
 const recorded = corpus.filter((kase) => !kase.tags?.includes('host'));
 const live = corpus.filter((kase) => kase.tags?.includes('host'));
@@ -164,12 +166,86 @@ test('L1 live: the output on the oracle\'s IR of this repository and of upstream
   assertNoDiffs(diffs);
 });
 
-test('L2: the workspace layout of every golden', (t) => {
-  t.skip('not implemented: workspace discovery');
+/** The cases whose golden IR has a Rust part, the part the port reads. */
+function rustCases(): { kase: Case; oracle: IrJson }[] {
+  return recorded.flatMap((kase) => {
+    const ir = readGolden(kase.id).ir?.ir;
+    if (ir === undefined || kase.tags?.includes('dropped')) return [];
+    const oracle = rustPart(parseIrJson(ir));
+    return oracle.files.length === 0 && oracle.defs.length === 0 ? [] : [{ kase, oracle }];
+  });
+}
+
+test('L2: the workspace layout of every golden', async () => {
+  const diffs: Diff[] = [];
+  const cases = rustCases();
+  assert.ok(cases.length > 40, 'every Rust fixture, variant and scenario');
+  for (const { kase, oracle } of cases) {
+    const workspace = await materialize(kase);
+    try {
+      const port = await portIr(workspace, kase);
+      const found = compare('L2', projectLayout(oracle), port === undefined ? undefined : projectLayout(port));
+      diffs.push(...found.map((diff) => ({ ...diff, field: `${kase.id}: ${diff.field}` })));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
 });
 
-test('L3: the lowered defs of every golden', (t) => {
-  t.skip('not implemented: lowering');
+const upstream = process.env.CHECK_STRUCTURE_UPSTREAM;
+
+test('L2 live: the workspace layout of upstream itself and of the cases that depend on the host', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
+  const args = ['--lang', 'rust'];
+  const oracle = rustPart(parseIrJson(await oracleIr(oracleBinary()!, upstream!, args)));
+  const port = await portIr(upstream!, { args });
+  assert.ok(oracle.files.length > 50);
+  const diffs = compare('L2', projectLayout(oracle), port === undefined ? undefined : projectLayout(port));
+  for (const kase of live) {
+    const workspace = await materialize(kase);
+    try {
+      const expected = rustPart(parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args)));
+      const found = await portIr(workspace, kase);
+      diffs.push(...compare('L2', projectLayout(expected), found === undefined ? undefined : projectLayout(found)));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
+});
+
+test('L3: the lowered defs of every golden', async () => {
+  const diffs: Diff[] = [];
+  for (const { kase, oracle } of rustCases()) {
+    const workspace = await materialize(kase);
+    try {
+      const port = await portIr(workspace, kase);
+      const found = compare('L3', projectUnbound(loweredDefs(oracle)), port === undefined ? undefined : projectUnbound(loweredDefs(port)));
+      diffs.push(...found.map((diff) => ({ ...diff, field: `${kase.id}: ${diff.field}` })));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
+});
+
+test('L3 live: the lowered defs of upstream itself and of the cases that depend on the host', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
+  const args = ['--lang', 'rust'];
+  const oracle = rustPart(parseIrJson(await oracleIr(oracleBinary()!, upstream!, args)));
+  const port = await portIr(upstream!, { args });
+  assert.ok(oracle.defs.length > 1000);
+  const diffs = compare('L3', projectUnbound(loweredDefs(oracle)), port === undefined ? undefined : projectUnbound(loweredDefs(port)));
+  for (const kase of live) {
+    const workspace = await materialize(kase);
+    try {
+      const expected = rustPart(parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args)));
+      const found = await portIr(workspace, kase);
+      diffs.push(...compare('L3', projectUnbound(loweredDefs(expected)), found === undefined ? undefined : projectUnbound(loweredDefs(found))));
+    } finally {
+      await discard(workspace);
+    }
+  }
+  assertNoDiffs(diffs);
 });
 
 test('L4 and L5: the CLI on every case matches its golden', async (t) => {

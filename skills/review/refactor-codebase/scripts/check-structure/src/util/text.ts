@@ -32,6 +32,13 @@ export function isWhiteSpace(c: string): boolean {
   return IS_WHITE_SPACE.test(c);
 }
 
+const WHITE_SPACE_RUN = new RegExp(`[${WHITE_SPACE}]+`);
+
+/** `str::split_whitespace`. */
+export function splitWhitespace(text: string): string[] {
+  return text.split(WHITE_SPACE_RUN).filter((part) => part !== '');
+}
+
 export function rustTrim(text: string): string {
   return text.replace(TRIM, '');
 }
