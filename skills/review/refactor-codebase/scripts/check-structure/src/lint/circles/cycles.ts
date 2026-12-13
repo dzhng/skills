@@ -4,13 +4,13 @@
 // and the modules inside it use of each other makes no circle, and neither do
 // crates, which Cargo keeps in order.
 
-import type { Program } from '../analysis/program.ts';
-import { circles } from '../graph/components.ts';
-import type { NodeId, Tree } from '../model/tree.ts';
-import { compareBytes, compareNumbers, compareTuple, SortedMap } from '../util/order.ts';
+import type { Program } from '../../analysis/program.ts';
+import { circles } from '../../graph/components.ts';
+import type { NodeId, Tree } from '../../model/tree.ts';
+import { compareBytes, compareNumbers, compareTuple, SortedMap } from '../../util/order.ts';
 import { circleReport, Tie, type Tied } from './circle.ts';
-import type { Diagnostic } from './diagnostic.ts';
-import { counted, inScope, listed } from './naming.ts';
+import type { Diagnostic } from '../diagnostic.ts';
+import { counted, inScope, listed } from '../naming.ts';
 
 type Pair = [NodeId, NodeId];
 

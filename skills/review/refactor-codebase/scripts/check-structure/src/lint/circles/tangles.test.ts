@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { ItemId } from '../analysis/program.ts';
-import { Graph } from '../graph/graph.ts';
-import { Sample } from '../../test/support/sample.ts';
-import { HELD_IN_MIND } from './diagnostic.ts';
+import type { ItemId } from '../../analysis/program.ts';
+import { Graph } from '../../graph/graph.ts';
+import { Sample } from '../../../test/support/sample.ts';
+import { HELD_IN_MIND } from '../diagnostic.ts';
 import { check } from './tangles.ts';
 
 function keys(sample: Sample): string[] {

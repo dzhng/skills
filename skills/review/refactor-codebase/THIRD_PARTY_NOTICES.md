@@ -32,10 +32,18 @@ here (under `scripts/check-structure/`):
 - `src/graph/mod.rs`, `src/graph/components.rs` → `src/graph/graph.ts`,
   `src/graph/components.ts`
 - `src/lint/mod.rs` (the diagnostic, ties, names) → `src/lint/diagnostic.ts`,
-  `src/lint/circle.ts`, `src/lint/naming.ts`
+  `src/lint/circles/circle.ts`, `src/lint/naming.ts`
 - `src/lint/mod.rs` (`check`, `resolve_node`) → `src/lint/check.ts`
-- `src/lint/{cycles,tangles,leaks,shallow,layout,clocks}.rs` →
-  `src/lint/{cycles,tangles,leaks,shallow,layout,clocks}.ts`
+- `src/lint/{cycles,tangles}.rs` → `src/lint/circles/{cycles,tangles}.ts`
+- `src/lint/{leaks,shallow,layout,clocks}.rs` →
+  `src/lint/{leaks,shallow,layout,clocks}.ts`
+- `src/format/mod.rs` → `src/report/text.ts`, `src/report/json.ts`,
+  `src/report/color.ts`
+- `src/format/picture.rs` → `src/report/picture.ts`
+- `src/allow.rs` → `src/allow.ts`
+- `src/main.rs` (the arguments, the run and the exit code, without SARIF and
+  `--from-ir`) → `src/cli/args.ts`, `src/cli/run.ts`, `src/cli/main.ts`
+- `tests/ir_round_trip.rs` (its contract) → `src/lint/check.test.ts`
 
 ```
 MIT License

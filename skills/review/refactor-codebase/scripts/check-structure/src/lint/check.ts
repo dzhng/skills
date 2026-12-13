@@ -5,12 +5,12 @@ import { Graph } from '../graph/graph.ts';
 import type { NodeId } from '../model/tree.ts';
 import { compareBytes } from '../util/order.ts';
 import { check as clocks } from './clocks.ts';
-import { check as cycles } from './cycles.ts';
+import { check as cycles } from './circles/cycles.ts';
 import { compareLints, type Diagnostic } from './diagnostic.ts';
 import { check as layout } from './layout.ts';
 import { check as leaks } from './leaks.ts';
 import { check as shallow } from './shallow.ts';
-import { check as tangles } from './tangles.ts';
+import { check as tangles } from './circles/tangles.ts';
 
 /** Every lint over `program`, optionally only where `scope`, a crate or
  * module, is concerned. */

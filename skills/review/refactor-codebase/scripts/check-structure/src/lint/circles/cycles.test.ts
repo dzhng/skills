@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { Sample } from '../../test/support/sample.ts';
+import { Sample } from '../../../test/support/sample.ts';
 import { check } from './cycles.ts';
 
 function keys(sample: Sample): string[] {

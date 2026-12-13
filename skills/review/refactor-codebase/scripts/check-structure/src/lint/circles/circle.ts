@@ -2,11 +2,11 @@
 // members, the notes that say where each is written, and the shortest circle
 // through the cheapest to draw.
 
-import type { ItemId, Program, Reference } from '../analysis/program.ts';
-import type { NodeId } from '../model/tree.ts';
-import { compareBytes, compareNumbers, compareTuple, SortedMap, SortedSet } from '../util/order.ts';
-import { HELD_IN_MIND, type Location, type Picture, type Step } from './diagnostic.ts';
-import { clickable, counted, listed, withoutGenerics } from './naming.ts';
+import type { ItemId, Program, Reference } from '../../analysis/program.ts';
+import type { NodeId } from '../../model/tree.ts';
+import { compareBytes, compareNumbers, compareTuple, SortedMap, SortedSet } from '../../util/order.ts';
+import { HELD_IN_MIND, type Location, type Picture, type Step } from '../diagnostic.ts';
+import { clickable, counted, listed, withoutGenerics } from '../naming.ts';
 
 type Site = [string, number];
 

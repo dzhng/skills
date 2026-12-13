@@ -4,13 +4,13 @@
 // so moving an `impl` block or lifting a member into the parent module's file
 // changes nothing.
 
-import type { Program } from '../analysis/program.ts';
-import type { Graph, ThingId } from '../graph/graph.ts';
-import type { NodeId } from '../model/tree.ts';
-import { compareBytes, compareNumbers, compareTuple, SortedMap, SortedSet } from '../util/order.ts';
+import type { Program } from '../../analysis/program.ts';
+import type { Graph, ThingId } from '../../graph/graph.ts';
+import type { NodeId } from '../../model/tree.ts';
+import { compareBytes, compareNumbers, compareTuple, SortedMap, SortedSet } from '../../util/order.ts';
 import { circleReport, Tie, type Tied } from './circle.ts';
-import { type Diagnostic, HELD_IN_MIND } from './diagnostic.ts';
-import { counted, fullName, inScope, listed } from './naming.ts';
+import { type Diagnostic, HELD_IN_MIND } from '../diagnostic.ts';
+import { counted, fullName, inScope, listed } from '../naming.ts';
 
 type Pair = [ThingId, ThingId];
 
