@@ -2,7 +2,10 @@
 
 ## Next Agent Prompt
 
-*Status (2026-12-13):* planned; no code written. Start at slice 01.
+*Status (2026-12-13):* slice 01 done. Next: slices 02→06 (the lint half) and
+07→08 (the parser half), which can run in parallel. Tests:
+`npm run test:check-structure`. Type check: `npm run typecheck:check-structure`.
+Decisions made during the build go in [decisions.md](decisions.md).
 
 You are porting the Rust linter **deslop-please** to TypeScript that runs on
 plain Node, as `check-structure`. It is a script inside
@@ -34,7 +37,7 @@ temp dir and may be gone.)
 
 **Checklist**
 
-- [ ] 01 [Foundations and parser spike](slices/01-foundations-and-parser-spike.md)
+- [x] 01 [Foundations and parser spike](slices/01-foundations-and-parser-spike.md)
 - [ ] 02 [Parity harness and goldens](slices/02-parity-harness-and-goldens.md)
 - [ ] 03 [IR model and codec](slices/03-ir-model-and-codec.md)
 - [ ] 04 [Analysis, graph, module-cycle, tangle](slices/04-analysis-graph-cycles-tangles.md)

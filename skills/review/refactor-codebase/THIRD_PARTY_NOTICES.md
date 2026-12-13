@@ -1,0 +1,40 @@
+# Third-party notices
+
+## deslop-please
+
+`scripts/check-structure/` is a TypeScript port of
+[deslop-please](https://github.com/deterministic-machines/deslop-please) at
+commit `18337978d886e819c96e540740fe81cf1ec11c1f`. Ported paths, upstream →
+here (under `scripts/check-structure/`):
+
+- `src/treesitter/mod.rs` (`STACK`, `line_count`) → `src/parse/host.ts`, `src/util/text.ts`
+
+```
+MIT License
+
+Copyright (c) 2026 Deterministic Machines, Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Vendored packages
+
+`scripts/check-structure/vendor/` holds web-tree-sitter (MIT), tree-sitter-rust
+(MIT) and tree-sitter-typescript (MIT), each with its license.
+`vendor/SOURCES.md` lists every file, its source and its sha256.

@@ -10,7 +10,9 @@
   },
   "scripts": {
     "install-skills": "node scripts/install-skills.mjs",
-    "list-skills": "node scripts/install-skills.mjs --list"
+    "list-skills": "node scripts/install-skills.mjs --list",
+    "test:check-structure": "node --test 'skills/review/refactor-codebase/scripts/check-structure/{src,test}/**/*.test.ts'",
+    "typecheck:check-structure": "skills/review/refactor-codebase/scripts/check-structure/dev/typecheck.sh"
   },
   "files": [
     "skills",

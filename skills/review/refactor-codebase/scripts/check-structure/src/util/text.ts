@@ -1,0 +1,78 @@
+// Rust's text semantics, where JavaScript's built-ins differ from them.
+
+/** `str::lines`: splits at `\n` and `\r\n`. A bare `\r` stays in the line, and a
+ * final line ending adds no empty line. */
+export function rustLines(text: string): string[] {
+  if (text === '') return [];
+  const lines = text.split('\n');
+  if (lines[lines.length - 1] === '') lines.pop();
+  for (let i = 0; i < lines.length; i++) {
+    const endedByNewline = i < lines.length - 1 || text.endsWith('\n');
+    if (endedByNewline && lines[i]!.endsWith('\r')) lines[i] = lines[i]!.slice(0, -1);
+  }
+  return lines;
+}
+
+/** `str::lines().count()`. */
+export function lineCount(text: string): number {
+  return rustLines(text).length;
+}
+
+// Unicode White_Space, which Rust's `trim` strips. JavaScript's `trim` also
+// strips U+FEFF and keeps U+0085.
+const WHITE_SPACE = '\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
+const TRIM = new RegExp(`^[${WHITE_SPACE}]+|[${WHITE_SPACE}]+$`, 'g');
+const TRIM_START = new RegExp(`^[${WHITE_SPACE}]+`);
+const TRIM_END = new RegExp(`[${WHITE_SPACE}]+$`);
+
+export function rustTrim(text: string): string {
+  return text.replace(TRIM, '');
+}
+
+export function rustTrimStart(text: string): string {
+  return text.replace(TRIM_START, '');
+}
+
+export function rustTrimEnd(text: string): string {
+  return text.replace(TRIM_END, '');
+}
+
+/** `to_ascii_lowercase`: only A–Z change. */
+export function asciiLower(text: string): string {
+  return text.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
+}
+
+/** `to_ascii_uppercase`: only a–z change. */
+export function asciiUpper(text: string): string {
+  return text.replace(/[a-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 32));
+}
+
+const LOSSY = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
+
+/** `String::from_utf8_lossy`: invalid sequences become U+FFFD, and a BOM is
+ * kept. */
+export function decodeLossy(bytes: Uint8Array): string {
+  return LOSSY.decode(bytes);
+}
+
+/** `str::chars().count()`: the number of code points. */
+export function charCount(text: string): number {
+  let count = 0;
+  for (const _ of text) count++;
+  return count;
+}
+
+/** `str::len()`: the number of UTF-8 bytes. */
+export function utf8Len(text: string): number {
+  let bytes = 0;
+  for (const c of text) {
+    const point = c.codePointAt(0)!;
+    bytes += point < 0x80 ? 1 : point < 0x800 ? 2 : point < 0x10000 ? 3 : 4;
+  }
+  return bytes;
+}
+
+/** `format!("{text:<width$}")`: pads with spaces to `width` code points. */
+export function padChars(text: string, width: number): string {
+  return text + ' '.repeat(Math.max(0, width - charCount(text)));
+}
