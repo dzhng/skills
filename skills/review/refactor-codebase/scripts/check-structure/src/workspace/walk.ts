@@ -7,6 +7,7 @@
 
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { exists } from '../util/io.ts';
+import { rustLines } from '../util/text.ts';
 import { Gitignore, type Match } from './gitignore.ts';
 import { ancestors, comparePaths, fileName, joinPath, parentOf, stripPrefix } from './path.ts';
 
@@ -70,7 +71,7 @@ function resolveGitCommonDir(dir: string, gitIsFile: boolean): string | undefine
   if (!gitIsFile) return gitDir;
   const firstLine = (path: string) => {
     try {
-      return readFileSync(path, 'utf8').split('\n')[0];
+      return rustLines(readFileSync(path, 'utf8'))[0];
     } catch {
       return undefined;
     }

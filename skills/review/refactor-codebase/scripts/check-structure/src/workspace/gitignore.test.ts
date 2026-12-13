@@ -33,6 +33,15 @@ const TABLE: [string[], string, boolean, Match][] = [
   // Comments and blank lines are no patterns; an escaped `#` is.
   [['# note', '', '\\#hash'], '#hash', false, 'ignore'],
   [['# note'], 'note', false, 'none'],
+  // Only trailing spaces are trimmed, unless escaped: a tab is part of the
+  // pattern, and a line of spaces is blank but a line of tabs is not.
+  [['a   '], 'a', false, 'ignore'],
+  [['a\\ '], 'a ', false, 'ignore'],
+  [['a\t'], 'a\t', false, 'ignore'],
+  [['a\t'], 'a', false, 'none'],
+  [['a\\\t'], 'a\t', false, 'ignore'],
+  [['\t'], '\t', false, 'ignore'],
+  [['   '], ' ', false, 'none'],
   // Case matters.
   [['README'], 'readme', false, 'none'],
   // Only the path itself is matched: an ignored parent is the walk's to skip.
@@ -55,5 +64,6 @@ test('a nested ignore file matches relative to its own directory', () => {
 
 test('an empty matcher matches nothing', () => {
   assert.equal(Gitignore.empty().matched('/repo/a', false), 'none');
-  assert.ok(new Gitignore(ROOT, ['# only a comment', '']).isEmpty());
+  assert.ok(new Gitignore(ROOT, ['# only a comment', '', '   ']).isEmpty());
+  assert.ok(!new Gitignore(ROOT, ['\t']).isEmpty());
 });

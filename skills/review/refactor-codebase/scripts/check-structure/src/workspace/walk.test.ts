@@ -72,3 +72,20 @@ test('the walk leaves out what a git user leaves out, in path order', () => {
     rmSync(scratch, { recursive: true, force: true });
   }
 });
+
+test('a worktree reads its common directory\'s excludes, its pointers ended by CRLF', () => {
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), 'check-structure-walk-')));
+  try {
+    const main = join(scratch, 'main');
+    write(main, '.git/info/exclude', 'excluded.txt\n');
+    write(main, '.git/worktrees/wt/commondir', '../..\r\n');
+    const worktree = join(scratch, 'wt');
+    write(worktree, '.git', `gitdir: ${main}/.git/worktrees/wt\r\n`);
+    write(worktree, 'excluded.txt');
+    write(worktree, 'kept.txt');
+    const walked = walk(worktree, { env: { HOME: join(scratch, 'home') }, cwd: worktree }).map((entry) => entry.path);
+    assert.deepEqual(relative(worktree, walked), ['.', 'kept.txt']);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+});

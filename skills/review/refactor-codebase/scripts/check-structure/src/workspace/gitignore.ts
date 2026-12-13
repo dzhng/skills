@@ -26,7 +26,11 @@ export class Gitignore {
 
   constructor(root: string, lines: readonly string[]) {
     this.root = root;
-    const patterns = lines.filter((line) => line.trim() !== '' && !line.startsWith('#'));
+    const patterns = lines
+      .filter((line) => !line.startsWith('#'))
+      .map(trimTrailingUnescapedSpaces)
+      .filter((line) => line !== '')
+      .map(keepTrailingWhitespace);
     this.count = patterns.length;
     this.rules = ignore({ ignorecase: false, allowRelativePaths: true }).add(patterns);
   }
@@ -86,6 +90,38 @@ export class Gitignore {
     }
     return path;
   }
+}
+
+/** The crate's `trim_trailing_unescaped_spaces`: trailing spaces go, unless a
+ * backslash escapes them; a tab or other whitespace stays. */
+function trimTrailingUnescapedSpaces(line: string): string {
+  let lastSpace: number | undefined;
+  let i = 0;
+  while (i < line.length) {
+    if (line[i] === '\\') {
+      if (i + 1 >= line.length) return line;
+      i += 2;
+      lastSpace = undefined;
+    } else if (line[i] === ' ') {
+      lastSpace ??= i;
+      i += 1;
+    } else {
+      lastSpace = undefined;
+      i += 1;
+    }
+  }
+  return line.slice(0, lastSpace ?? line.length);
+}
+
+/** `pattern` with its trailing whitespace other than spaces, which `ignore`
+ * trims and the crate keeps as written, each as a one-character class. */
+function keepTrailingWhitespace(pattern: string): string {
+  const run = /\s+$/.exec(pattern);
+  if (run === null || !/[^ ]/.test(run[0])) return pattern;
+  let head = pattern.slice(0, run.index);
+  // A backslash escaping the run's first character escapes a literal one.
+  if (run[0][0] !== ' ' && /(^|[^\\])(\\\\)*\\$/.test(head)) head = head.slice(0, -1);
+  return head + [...run[0]].map((char) => (char === ' ' ? char : `[${char}]`)).join('');
 }
 
 /** `BufRead::lines`: split at `\n`, each line without its `\r\n` or `\n`. */
