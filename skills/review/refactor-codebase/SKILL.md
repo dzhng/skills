@@ -35,16 +35,25 @@ code gets the answer wrong in three ways:
    spread across flags, effects and callbacks,
    [find-overengineering](../find-overengineering/SKILL.md) for guards and
    fallbacks nothing needs, and [ratchet-files](../ratchet-files/SKILL.md)
-   for files too big to read whole. For Rust and TS/JS, run
-   `node <this skill's directory>/scripts/check-structure/check-structure.mjs --json`
-   from the repository root (Node 22.18+, nothing to install) and add every
-   finding to the list. It reports module cycles, tangles, fields used outside
-   their type, shallow modules, wide directories, long files and tests on the
-   real clock. These are symptoms; list the cause behind each, not a mechanical
-   move that hides it. To reason across all of it at once, script a
-   skeleton with the function bodies stripped and a graph of what imports what
-   (`check-structure --write-ir <file>` writes one for Rust and TS/JS), and use
-   git history as evidence of what really changes together. Keep the list in a
+   for files too big to read whole.
+
+   For Rust and TS/JS, also run this skill's structure check from the
+   repository root (Node 22.18+, nothing to install):
+
+   ```sh
+   node <this skill's directory>/scripts/check-structure/check-structure.mjs --json
+   ```
+
+   It reports module cycles, tangles, fields used outside their type, shallow
+   modules, wide directories, long files and tests on the real clock; exit
+   code 1 means it found some. Add every finding to the list. These are
+   symptoms: list the cause behind each, not a mechanical move that hides it.
+
+   To reason across all of it at once, script a skeleton with the function
+   bodies stripped and a graph of what imports what, and use git history as
+   evidence of what really changes together. For Rust and TS/JS, the same
+   script with `--write-ir <file>` writes every definition, what it references
+   and its body, one JSON line each, to build these from. Keep the list in a
    file so it survives compaction.
 2. **Redesign from the list.** Work out the system as if it had known today's
    requirements from the start. Look for the one fix behind several problems;

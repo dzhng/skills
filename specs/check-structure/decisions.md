@@ -1,215 +1,348 @@
 # Decisions ledger
 
-Decisions made during implementation where the spec was silent. Appended per
-pass; consolidated when the spec closes.
+The decisions made while building check-structure where the spec or the user
+didn't say what to do. Each was checked against the code as it shipped. Grouped
+by verdict; within a group, the least confident comes first.
 
-## Slice 01
+"The oracle" is the original Rust deslop-please binary at commit 18337978. The
+port is tested to produce byte-identical output to it.
 
-- **Tests sit next to their sources** (`src/**/x.test.ts`), with test-only
-  helpers under `test/`. Upstream keeps unit tests beside their modules, so
-  ported tests land beside the ported code. *Sound.*
-- **The type check installs TypeScript 5.9.3 and `@types/node` 24.10.1 into a
-  cache in `$TMPDIR`** (`dev/typecheck.sh`), not into the repo. The repo stays
-  free of dependencies, and `npx -p` alone can't supply `@types/node` to `tsc`.
-  *Sound.*
-- **The worker gets 64 MB of stack.** That is twice upstream's 32 MB. The
-  5,000-term walk overflows on the main thread and passes on the worker.
-  *Sound; revisit only if memory use matters.*
-- **Worker setup errors exit 2 with the stack on stderr**, matching upstream's
-  exit code for runtime errors. *Sound.*
+**Review these first:** the self-built parser runtime (N1), what the skill now
+weighs (N2), and the findings the tool reports in its own code (N3).
 
-## Slices 02–03 (delegated; integrated by the orchestrator)
+## Needs you (a provisional call is in place and can be reversed)
 
-- **Goldens record every output mode for each case** (`ir.jsonl`, `out.txt`,
-  `out.json`, `allow`, `run.json`). `run.json` holds the oracle SHA, a digest of
-  the case's inputs, and the arguments, so a stale golden is caught. *Sound.*
-- **Case ids are paths** (`field_leak/getters/lent-getter`). *Sound.*
-- **The absolute workspace path is replaced with `<workspace>` on both sides when
-  output is captured,** not in `normalize`. It isn't a difference between oracle
-  and port. *Sound.*
-- **Runs pass on only `PATH` from the caller,** plus the spec's variables and the
-  case's own. A stray `RUSTFLAGS` can't change results. *Sound.*
-- **`gated` cases default to `--target x86_64-unknown-linux-gnu`.** A test makes
-  sure every case with a host-dependent `cfg` passes `--target`. *Sound.*
-- **The harness switches its port-side levels on as the port grows**
-  (`PORT_CLI_READY`, and L0 once `src/ir/jsonl.ts` exists). *Sound; the flag is
-  deleted when slice 09 connects the CLI.*
-- **Every IR model field is always present, `undefined` when absent.** Ported
-  equality tests can then compare whole objects. *Sound.*
-- **`readIr` throws upstream's messages.** For malformed JSON, the message is
-  JavaScript's. No flag reaches the reader, so users never see it. *Sound.*
-- **Upstream's one-value-per-line check is kept** with a small scan
-  (`firstValueEnd`). *Sound.*
-- **A whole number written as a float (`1.0`) reads as 1;** upstream reads 0.
-  No producer writes one. *Accepted as a test-only difference.*
-- **Tests that need deep nesting run in a child process on the worker stack,**
-  through `dev/ir.ts`. *Sound.*
-- **The IR's `NodeKind` and the tree's `NodeKind` keep upstream's two names,**
-  imported with an alias where both are used, as upstream does. *Sound.*
-- **Spec errata:**
-  - Upstream has 27 variants for the kept fixtures, not 28.
-  - `gated/host` runs live and has no golden.
-  - The `foreign-root` rule has no case left after `mixed` was trimmed.
-  - Upstream's own `validateIr` rejects the oracle's IR of this repo; only
-    `--from-ir` validates upstream, so the CLI never runs it.
-- **`Configuration` was ported ahead of slice 07** (into
-  `src/workspace/configuration.ts`), because the CLI (06) and Rust discovery
-  (07) both need it and run in parallel. *Sound.*
+### N1. The vendored parser runtime is a build of our own, not npm's
 
-## Slices 04–06 (delegated: the lint half)
+*When:* slice 08, as a fix by the orchestrator.
 
-- **Ids are plain numbers. `Program.wrappers` is a plain `Map`,** because upstream
-  only looks it up. *Sound.*
-- **Rust enums with data became unions tagged by `kind`.** A `Lint` is its name,
-  ordered by the `LINTS` tuple. *Sound.*
-- **Files split where the oracle flagged the port itself:**
-  - `analysis/mod.rs` → `program.ts` and `analyze.ts`; as one file, the
-    oracle saw a module cycle;
-  - `lint/mod.rs` → `diagnostic.ts`, `naming.ts` and `circle.ts`;
-  - the circle lints → `src/lint/circles/`, after `src/lint/` was reported
-    as a wide directory.
+- **What happened:** the port parses code with tree-sitter compiled to
+  WebAssembly (`web-tree-sitter`).
+  - npm's build hands the source to the parser as UTF-16, two bytes per
+    character.
+  - Tree-sitter decides how to recover from a syntax error partly by "how many
+    bytes would I skip?". With every byte counted twice, it sometimes picks a
+    different recovery than the native Rust tool, which reads UTF-8.
+  - Example: upstream lowers the arguments of a Rust macro on their own.
+    `vec![0; count]` parses its argument text `[0; count]`, which isn't
+    valid code by itself. Native gives `(ERROR (array_expression …))`; npm's
+    WASM gives `(expression_statement (array_expression …) (MISSING ";"))`.
+  - On upstream's own repo, 78 of 2,693 definitions came out different.
+- **Proof of the cause:** a native parse fed UTF-16 reproduced the WASM trees
+  exactly.
+- **What the code does today:**
+  - `vendor/web-tree-sitter/tree-sitter.wasm` is rebuilt from tree-sitter
+    v0.25.10 with a 20-line patch (`vendor/web-tree-sitter/utf8-input.patch`).
+    The patch makes it read UTF-8, and positions become byte offsets, as they
+    are natively.
+  - `src/parse/grammars.ts` feeds it one character per byte and decodes node
+    text back.
+  - The JS glue from npm is unchanged; the rebuilt WASM has the same imports
+    and exports.
+  - Result: 0 differences on upstream's repo and on this one.
+- **The alternative not built:** keep npm's runtime and add a permitted
+  difference ("code that fails to parse may lower differently").
+- **The gap:** the spec assumed npm's runtime behaves like the native one.
+- **The reach:** you now own a binary built by us. Upgrading web-tree-sitter
+  means re-applying the patch and rebuilding with Docker; `vendor/SOURCES.md`
+  has the steps. The build is not bit-for-bit reproducible, so a test pins the
+  sha256 of the file that shipped.
+- **Verdict:** needs-user, because shipping a self-built binary is a
+  supply-chain choice.
+  - **Provisional:** keep it. It is the only way to match upstream on real
+    code.
+  - **To reverse:** restore npm's `tree-sitter.wasm` (sha256 in git history),
+    revert `SourceText` to UTF-16 indexing, and add the permitted difference.
+- **Confidence:** medium.
 
-  The port's own code adds no diagnostics when this repo is checked. *Sound.*
-- **Go, Python, Swift and JVM branches were deleted,** and so was `fresh.rs`,
-  which only fires for Go, along with `Reference.fresh` and the one check in
-  `leaks` that read it. *Sound: same output for Rust and TS.*
-- **File-error messages copy Rust's** (`strerror` text plus `(os error N)`), in
-  `src/cli/io.ts`. *Sound.*
-- **`--version` prints `check-structure 0.1.0`** (`VERSION` in `src/name.ts`).
-  *Sound.*
-- **Frontend-dependent analysis tests run on the oracle's IR for now**
-  (`test/support/oracle-ir.ts`). *Provisional: switch to the port's frontend in
-  09 (Rust) and 11 (TS).*
-- **`clean/dropped-sarif` can't pass as normalized today.** On `clean`, the
-  oracle exits 0 on `--sarif`; the port must reject it with exit 2. *Decision:
-  the `dropped-surface` rule ignores the oracle's output and requires exit 2 and
-  "unexpected argument" from the port. Lands in 09, when L5 runs.*
+### N2. Tests, fixtures and expected outputs ship inside the skill
 
-## Slices 07–08 (delegated: the Rust parser half)
+*When:* slices 01–12.
 
-- **Vendored `smol-toml@1.9.1` for TOML, and `ignore@7.0.5` for gitignore
-  matching.** 7.0.5 predates a rewrite of the matcher. `gitignore.ts` calls the
-  package's internal `_rules.test`, because the public `test` also checks parent
-  directories, which the Rust crate doesn't. The file is pinned and its sha256
-  is checked. *Sound, but brittle against an upgrade; the pin makes that
-  explicit.*
-- **A malformed `Cargo.toml` reports smol-toml's error text,** not the toml
-  crate's. No corpus case covers it. *Accepted difference in an error path.*
-- **Rust path semantics live in `src/workspace/path.ts`** (join without
-  normalizing, component-wise compare). Its `comparePaths` is built on
-  `order.ts`. *Sound.*
-- **The `pnpm.ts` port moved to slice 10,** where TS discovery uses it.
-  *Sound.*
-- **The temporary IR emitter is `src/lower/ir-before-bind.ts`.** It also places
-  module defs, because their file and line come from lowering. *Slice 09
-  deletes it.*
-- **The L3 projection also compares** `test`, `exported`, `implements`, `bounds`
-  and `annotations`. It drops impl names and `form: "optional"`, which binding
-  sets. *Sound; stricter than the spec.*
-- **The web-tree-sitter runtime was rebuilt to read UTF-8**
-  (`vendor/web-tree-sitter/utf8-input.patch`), by the orchestrator.
-  - Read as UTF-16, error recovery differed from native on 78 of 2,693 defs in
-    upstream's repo. A native UTF-16 parse reproduced the WASM trees, which
-    proved the cause.
-  - Positions are now byte offsets, as upstream's are.
-  - Rebuilding the grammar WASM from the crate's `parser.c` changed nothing,
-    so the release grammar stays.
-  - The alternative was a permitted difference for code that fails to parse;
-    it was rejected because real repos hit it.
+- **What happened:** `npx skills add` and `install-skills` copy a skill's
+  whole folder.
+- **What the code does today:** `refactor-codebase/` is now 8.3 MB:
+  - 4.3 MB of vendored WASM and JS;
+  - 2.8 MB of tests, upstream's fixtures and upstream's recorded outputs
+    ("goldens");
+  - the port's code.
 
-  *Sound.*
+  Everyone who installs the skill gets the test suite too.
+- **The alternative not built:** move `test/` out of the skill folder, for
+  example to a repo-level `tests/check-structure/`. Installs would be about
+  3 MB smaller, but the skill would no longer carry its own proof.
+- **The gap:** you approved "about 5 MB" in the plan. The goldens and fixtures
+  grew past that estimate.
+- **The reach:** every install, and every future skill that copies this
+  layout.
+- **Verdict:** needs-user (it is about distribution cost).
+  - **Provisional:** keep it self-contained, as `compare-screenshots` does.
+  - **To reverse:** move `scripts/check-structure/test/` to a repo-level folder
+    and point the `test:check-structure` script at it.
+- **Confidence:** medium.
 
-## Slice 09 (delegated: bind and the Rust end to end)
+### N3. The tool reports three findings in its own code, and they stay
 
-- **Bind drops the Swift, Go, Python and JVM paths** (package decls, member
-  imports, extensions, supertypes, `inherited`, implicit self/this). Only those
-  languages fill them. The `HOLDERS` and `typing.*` tables stay verbatim,
-  because they also decide what TS and Rust resolve to. *Sound.*
-- **`src/bind/binder.ts` holds the shared state, and the passes are functions
-  over it.** Upstream's split, where every module reaches back into `Binder`,
-  would make directory cycles that the tool reports in itself. *Sound.*
-- **The `ir()` pipeline and the list of frontends live in
-  `src/cli/source.ts`,** not `src/workspace/`, to avoid a workspace ↔ bind
-  cycle. **`allow.ts` moved into `src/cli/`,** its only user, after `src/` was
-  reported as a wide directory. *Sound; the README layout is updated.*
-- **`Tree.clone()` was added,** so that marking test-only modules works on a
-  copy while `bindImport` still sees the layout's own tree, as upstream does.
-  *Sound.*
-- **`dropped-surface` is implemented as decided.** The oracle's output is ignored.
-  The port must exit 2, print nothing to stdout, write no files, and start
-  stderr with `unexpected argument '` or, for `--lang go`,
-  `'…' is not a language`. *Sound.*
-- **Parity runs one subtest per case.** A case whose golden IR has a TS package
-  is skipped as "awaiting TS frontend" until slice 11. *Provisional: slice 11
-  removes the skip.*
-- **Speed:** on upstream's repo, `--lang rust`, the port takes 0.85 s and the
-  oracle 0.19 s. Tests don't time anything, because a test that reads the clock
-  is itself a `time-in-test` finding. *Within slice 12's budget.*
+*When:* the whole-spec review.
 
-## Slice 10 (delegated: TS discovery and the resolver)
+- **What happens:** an agent runs `refactor-codebase` on this repo, and step 1
+  runs check-structure. It reports, among others:
+  - **`shallow-module` on `src/util`:** callers use 48 of its 58 functions. It
+    is a set of small helpers that copy Rust's std semantics: ordering, text,
+    IO, paths.
+  - **`shallow-module` on `src/model`:** the module tree that every stage
+    queries. Its methods are upstream's `tree.rs` API.
+  - **`long-file` on `vendor/web-tree-sitter/tree-sitter.js`:** a vendored file
+    of 3,980 lines, copied unchanged.
 
-- **The resolver ports more than the slice listed:**
+  Every other finding in the port was fixed: cycles, tangles, field leaks, a
+  wide directory.
+- **What the code does today:** nothing suppresses these three. The agent will
+  see them and should judge them as "accepted".
+- **The alternative not built:** commit a `.check-structure.allow` baseline
+  and pass `--allow` in step 1, or reshape the modules until the lint is quiet.
+  Reshaping would mean contorting a faithful port.
+- **The gap:** the plan never said whether the tool must be clean on itself.
+- **The reach:** every agent run of `refactor-codebase` on this repo.
+- **Verdict:** needs-user.
+  - **Provisional:** leave them reported; they are honest.
+  - **To reverse:** generate an allow file with `--update-allow`.
+- **Confidence:** medium.
+
+## Unsound
+
+None after the whole-spec review. These were found and corrected before close:
+
+- two IO modules;
+- two different `Path::parent` implementations;
+- four ways to run the oracle;
+- a second argument parser;
+- leftover build scaffolding in the parity harness;
+- whitespace-only lines in a `.gitignore`, which the port dropped but the Rust
+  `ignore` crate keeps as patterns;
+- a CRLF `.git` file whose `\r` the port kept but the crate strips.
+
+## Sound: the architecture you now own
+
+### S1. The port's module layout differs from upstream's where the tool flagged itself
+
+*Confidence: medium.*
+
+- **What happened:** port-features says to keep upstream's structure. But
+  check-structure, run on its own code, reported cycles and tangles that
+  upstream doesn't have. Upstream keeps many functions as methods of one big
+  struct in a single file, so the lint never sees them as separate modules.
+  The same functions as free functions in separate TS files form cycles.
+- **What the code does today:**
+  - TS and Rust lowering are class chains:
+    - TS: `TypeReader` → `CodeLowerer` → `Lowerer`
+    - Rust: `TypeReader` → `CodeLowerer` → `LocalReader` → `Lowerer`
+  - Tree-sitter node helpers have one home, `src/parse/node.ts`.
+  - Bind's shared state is `src/bind/binder.ts`, with the passes as functions
+    over it.
+  - The ingest pipeline (`ir()`) and the list of frontends live in
+    `src/cli/source.ts`.
+  - `allow.ts` moved into `src/cli/`, and `path.ts` into `src/util/`.
+  - `analysis/mod.rs` is split into `program.ts` and `analyze.ts`, and the
+    circle lints sit in `src/lint/circles/`.
+
+  The algorithms are unchanged, and parity proves it.
+- **Reach:** someone diffing the port against upstream file by file will find
+  some functions in different files. `THIRD_PARTY_NOTICES.md` maps every path.
+
+### S2. Code for other languages was deleted, not ported
+
+*Confidence: high.*
+
+- **The scope:** you chose TS/JS and Rust only.
+- **What was deleted:**
+  - upstream branches that only Go, Python, Swift or JVM reach: clock tables,
+    decorators, `fresh.rs` (Go-only), `bind_jvm`, package decls, supertypes and
+    implicit `self`/`this`;
+  - the `Reference.fresh` field, and the one check in the leak lint that read
+    it.
+- **What stayed:** tables that also change what TS and Rust resolve to (bind's
+  `HOLDERS` and `typing.*`) stayed verbatim.
+- **Proof:** output for Rust and TS is identical to the oracle's.
+- **Reach:** adding a language later means porting those branches back from
+  upstream.
+
+### S3. The TS import resolver covers more than the plan listed
+
+*Confidence: high.*
+
+- **What the plan listed:** upstream resolves imports with the Rust crate
+  `oxc_resolver`, configured to read tsconfig automatically. The plan listed
+  `paths`, `baseUrl` and `extends`.
+- **Why more was ported:** in one real repo with solution-style tsconfigs
+  (`references`), leaving references out caused 3,280 mismatches.
+- **What is ported now:** everything the configured options reach:
   - project references, `rootDirs` and `${configDir}`;
-  - the `exports` and `imports` maps, and `NODE_PATH`;
-  - query and fragment parsing;
-  - tsconfig `include`/`exclude`/`files` ownership, with a port of fast-glob's
+  - the package `exports` and `imports` maps, and `NODE_PATH`;
+  - tsconfig `include`, `exclude` and `files`, with a port of fast-glob's
     matcher;
   - bare-package `extends`.
+- **Never guesses:**
+  - Three unsupported cases return "unresolved" through a separate
+    `Unsupported` error that nothing swallows: a `file://` specifier, an
+    `extends` that is a `#` import, and a tsconfig that is a JSON array.
+  - Three gaps are known and not modeled: a duplicate tsconfig field, an
+    `exports` object with more than 32 keys, and integer-like keys.
+- **Proof:** against the real `oxc_resolver` 11.24.3, about 108k imports
+  across 9 repos gave 0 differences.
 
-  Upstream's automatic tsconfig option reaches all of these, and one real repo
-  showed 3,280 mismatches without references. Checked against the real
-  `oxc_resolver 11.24.3`: about 108k imports across 9 repos, 0 differences.
-  *Sound.*
-- **Unsupported cases throw a separate `Unsupported` error** that no swallowing
-  path catches, so they can never fall through to a guess. They are a `file://`
-  specifier, an `extends` that is a `#` subpath import, and a tsconfig written
-  as a JSON array. *Sound.*
-- **JSONC comment stripping is a port of json-strip-comments** (Apache-2.0,
-  with its license in the notices), not a vendored file. *Sound.*
-- **The resolver returns `undefined`, not `null`,** as the rest of the
-  codebase does. *Sound.*
-- **Known unmodeled gaps:**
-  - serde rejecting a tsconfig with a duplicate field;
-  - simd-json iterating `exports` objects with more than 32 keys in hash order;
-  - integer-like JSON keys, which JavaScript reorders.
+### S4. The gitignore matcher calls a private method of a pinned npm package
 
-  *Accepted: very unlikely, and noted here.*
+*Confidence: medium.*
 
-## Slice 11 (delegated: TS lowering and the TS end to end)
+- **What happened:** upstream walks files with the Rust `ignore` crate. The
+  port vendors npm `ignore@7.0.5`, and `src/workspace/gitignore.ts` calls its
+  internal `_rules.test`. The public `test` also checks parent directories,
+  which the crate does not do at that step.
+- **Pinning:** 7.0.5 predates a rewrite of the matcher, and the sha256 test
+  catches any change to the file.
+- **Reach:** upgrading `ignore` may break silently in ways only the walker
+  tests catch.
 
-- **TS lowering is a chain of classes** (`TypeReader` → `CodeLowerer` →
-  `Lowerer`), not free functions. Written as free functions, the oracle
-  reported a 19-function tangle in `expr`. Upstream avoids it because they are
-  all methods of one `Lowerer`. *Sound.*
-- **Helpers moved to break cycles:**
-  - `decorators`, `heritage`, `class_body` and `enum_values` went from
-    `mod.rs` to `expr.ts`;
-  - the small syntax readers went to `syntax.ts`;
-  - the upstream function `constructor` is now the method `constructed`.
+### S5. A few error messages differ from upstream, in paths no golden covers
 
-  *Sound.*
-- **`unasked` moved to `src/lower/lowered.ts`,** shared by Rust and TS. *Sound.*
-- **The TS analysis tests run on the port's own frontend.**
-  `test/support/oracle-ir.ts` is deleted. This settles the slice 04–06
-  provisional entry. *Sound.*
-- **The "awaiting TS frontend" skip is gone,** and L2 and L3 compare whole IRs,
-  not just their Rust part. This settles the slice 09 provisional entry.
-  *Sound.*
-- **The deep TS test runs `cli()` on the worker** against a temporary workspace.
-  Upstream's version is JVM-only. *Sound.*
+*Confidence: medium.*
 
-## Slice 12 (orchestrator)
+| Where | Upstream says | The port says |
+|---|---|---|
+| A malformed `Cargo.toml` | the `toml` crate's message | the vendored `smol-toml`'s |
+| A malformed IR line | serde's message | JavaScript's `JSON.parse` message |
 
-- **The install smoke test is a permanent test** (`test/install.test.ts`). It
-  copies the skill folder alone, runs it from a workspace outside the repo with
-  an empty `PATH` and `NODE_PATH`, and compares it with the in-place run on two
-  fixtures that have findings. Checked by hand as well: the installed copy's
-  output equals the oracle's on `typescript`, `field_leak` and `mixed`.
-  *Sound.*
-- **SKILL.md tells the agent to list the cause behind each finding,** not a
-  move that hides it. This carries over upstream's own `AGENTS.md` advice.
-  *Sound.*
-- **Performance needs no worker pool:** this repo takes 2.2 s and upstream
-  0.85 s, against a 20 s budget. *Sound.*
-- **Size:** the skill folder is 8.3 MB: 4.3 MB of vendored WASM and JS, 2.8 MB
-  of tests, fixtures and goldens. *Accepted, as planned.*
+The IR reader is reached only by tests; there is no `--from-ir` flag.
+
+Filesystem errors print Rust-style text (`No such file or directory (os error
+2)`) from one strerror table in `src/util/io.ts`. Codes missing from the table
+fall back to the OS's own text.
+
+Normal output is byte-identical.
+
+### S6. `--sarif`, `--from-ir` and the dropped languages are rejected with exit 2
+
+*Confidence: high.*
+
+- **Example:** on a clean workspace, the oracle accepts `--sarif` and exits 0.
+- **The port:** it prints `unexpected argument '--sarif'` (or `'go' is not a
+  language`) and exits 2, with nothing on stdout and no files written.
+- **The parity rule:** `dropped-surface` in `test/parity/normalize.ts` ignores
+  the oracle's output for these cases and checks exactly that.
+
+### S7. How parity is proven
+
+*Confidence: high.*
+
+- **Goldens:** for 86 cases (12 fixtures, 27 variants and the scenario cases
+  from upstream's end-to-end tests), the oracle's output in every mode is
+  committed under `test/parity/golden/`. The modes are IR, text, JSON and the
+  allow file.
+  - `run.json` records the oracle's commit and a digest of the case's inputs,
+    so a stale golden fails.
+  - `node --test` replays them with no Rust anywhere.
+- **Comparison levels:** L0 (IR read/write), L1 (lints from IR), L2 (layout),
+  L3 (lowered defs), and L4/L5 (whole IR and CLI output, byte-exact).
+- **Live checks:** with `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run on this
+  repo, `video/` and upstream's repo.
+  - Live L1–L3 were dropped as redundant with L4/L5.
+- **Harness details:**
+  - The workspace path is masked as `<workspace>` on both sides.
+  - Runs get only `PATH` plus pinned variables, including an empty `HOME`.
+  - `gated` cases pin `--target x86_64-unknown-linux-gnu` so goldens don't
+    depend on the machine.
+  - The only permitted differences are named rules in `normalize.ts`: the tool
+    name, the version, and the dropped surface.
+
+### S8. Runs happen on a worker thread with a 64 MB stack
+
+*Confidence: high.*
+
+- **Why:** tree walks recurse as deep as the code nests. A 5,000-term
+  `1 + 1 + …` overflows Node's main thread.
+- **What the code does today:** `check-structure.mjs` checks the Node version,
+  then runs everything in a `Worker` sized in `src/parse/host.ts`. That is
+  upstream's 32 MB, doubled.
+- **A side effect:** the port reads a 20,000-term expression that crashes the
+  oracle.
+
+### S9. The tool runs 4–6× slower than the oracle, and that is accepted
+
+*Confidence: high.*
+
+| Workspace | Port | Oracle |
+|---|---|---|
+| This repo | 2.2 s | 0.38 s |
+| Upstream (`--lang rust`) | 0.85 s | 0.19 s |
+
+It runs single-threaded WASM where upstream uses rayon threads. Both are far
+under the 20 s budget, so there is no worker pool.
+
+### S10. Two vendored JS libraries, and code translated from three crates
+
+*Confidence: high.*
+
+- **TOML:** vendored `smol-toml@1.9.1` (BSD-3).
+- **Gitignore:** vendored `ignore@7.0.5` (MIT).
+- **Translated, not vendored:**
+  - parts of `oxc_resolver` (MIT);
+  - fast-glob (MIT);
+  - json-strip-comments (Apache-2.0, full license text in
+    `THIRD_PARTY_NOTICES.md`).
+
+Every vendored file has a sha256 in `vendor/SOURCES.md`, and a test fails on
+any file without one.
+
+### S11. The Rust grammar comes from GitHub, the TS grammars from npm
+
+*Confidence: high.*
+
+- **Rust:** upstream pins `tree-sitter-rust` 0.24.2, but npm only has 0.24.0,
+  which parses `unsafe extern` and `&raw const` differently. The GitHub release
+  WASM for 0.24.2 is vendored.
+  - Its `grammar.json` matches the crate's.
+  - A WASM rebuilt from the crate's own `parser.c` changed nothing.
+- **TS:** npm's `tree-sitter-typescript@0.23.2` is byte-identical to the crate
+  in its grammar source.
+
+### S12. Tests sit next to their sources; type checking is dev-only
+
+*Confidence: high.*
+
+- **Running tests:** `npm run test:check-structure` runs `node --test` on
+  `*.test.ts` through Node's built-in type stripping. Nothing is installed.
+- **Type checking:** `npm run typecheck:check-structure` installs TypeScript
+  5.9.3 and `@types/node` into a cache in `$TMPDIR`, so the repo keeps zero
+  dependencies.
+- **Syntax limits:** the code uses only syntax Node can strip. There are no
+  enums or namespaces; Rust enums became string unions tagged by `kind`.
+
+### S13. The Rust build flags and the scope argument are kept
+
+*Confidence: high.*
+
+- **You left this to me** ("it's for YOU"). These flags are kept:
+  `--target`, `-F/--features`, `--all-features`, `--no-default-features`, and
+  the positional `<crate_or_mod>`.
+- **Why:** the cfg flags decide which Rust code is checked, and upstream's
+  gated tests need them. The scope lets an agent check only the module it
+  touched.
+
+### S14. SKILL.md tells agents to list the cause behind each finding
+
+*Confidence: high.*
+
+- **The rule:** step 1 of `refactor-codebase` runs the tool, says exit 1 means
+  it found something, and tells the agent to list the cause behind each finding
+  rather than a mechanical move that hides it. That carries over upstream's own
+  `AGENTS.md` advice.
+- **The IR:** `--write-ir` is described as the per-definition graph to build
+  skeletons from.
+
+**Trivial discretion (not itemized):**
+- naming;
+- `--version` printing `check-structure 0.1.0`;
+- case ids being paths;
+- the ordering helpers in `src/util/order.ts`;
+- 10 small text helpers that copy Rust's character rules.
