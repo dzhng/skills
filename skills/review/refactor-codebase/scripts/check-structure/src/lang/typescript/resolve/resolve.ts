@@ -8,10 +8,10 @@
 // no aliases, no browser field, no roots, no restrictions, no Yarn PnP.
 // What is outside it throws `Unsupported`, so the import names nothing.
 
-import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { decodeUtf8, ioErrorMessage, isDir, isFile } from '../../../util/io.ts';
+import { isDir, isFile } from '../../../util/io.ts';
 import { ancestors, comparePaths, components, extension, fileName, joinPath, parentOf, stripPrefix } from '../../../util/path.ts';
 import { asciiLower, utf8Len } from '../../../util/text.ts';
+import { Configs } from './configs.ts';
 import { ResolveError, Unsupported } from './error.ts';
 import {
   asObject,
@@ -22,10 +22,10 @@ import {
   packageDirectory,
   type PackageJson,
   packageName,
-  parsePackageJson,
 } from './package-json.ts';
 import {
   addExtension,
+  canonicalize,
   insideNodeModules,
   isNodeModules,
   normalizeRelative,
@@ -34,17 +34,7 @@ import {
   replaceExtension,
   type Specifier,
 } from './paths.ts';
-import {
-  buildTsconfig,
-  claimsOwnershipOf,
-  directory,
-  extendTsconfig,
-  parseTsconfig,
-  resolveBaseUrl,
-  resolvePathAlias,
-  resolveTsconfigSolution,
-  type TsConfig,
-} from './tsconfig.ts';
+import { resolveBaseUrl, resolvePathAlias, type TsConfig } from './tsconfig.ts';
 
 /** The resolution's settings. */
 type Options = {
@@ -106,27 +96,18 @@ function withQueryFragment(ctx: Ctx, parsed: Specifier): void {
   if (parsed.fragment !== undefined) ctx.fragment = parsed.fragment;
 }
 
-/** What the resolutions of one run share: the files read and the tsconfigs
- * built. */
-class Cache {
-  readonly packageJsons = new Map<string, PackageJson | undefined>();
-  /** Each tsconfig as parsed and extended, by the path it was asked for. */
-  readonly tsconfigsRaw = new Map<string, TsConfig>();
-  /** Each root tsconfig, built. */
-  readonly tsconfigsBuilt = new Map<string, TsConfig>();
-  /** The tsconfig of each directory, `undefined` for none. */
-  readonly directoryTsconfigs = new Map<string, TsConfig | undefined>();
-  /** The tsconfig that owns each file. */
-  readonly fileTsconfigs = new Map<string, TsConfig | undefined>();
-}
-
 /** Resolves `specifier`, written in the file at the absolute `fromAbs`, to the
  * real path of the file it names; `undefined` when it names none, or a case
  * the resolver does not implement. */
 export type Resolve = (fromAbs: string, specifier: string) => string | undefined;
 
 export function createResolver(): Resolve {
-  const resolver = new Resolver(OPTIONS, new Cache());
+  let extendsResolver: Resolver | undefined;
+  const configs: Configs = new Configs((dir, specifier) => {
+    extendsResolver ??= new Resolver(EXTENDS_OPTIONS, configs);
+    return extendsResolver.loadPackageSelfOrNodeModules(dir, specifier, undefined, newCtx());
+  });
+  const resolver = new Resolver(OPTIONS, configs);
   return (fromAbs, specifier) => {
     try {
       return resolver.resolveFile(fromAbs, specifier);
@@ -139,18 +120,17 @@ export function createResolver(): Resolve {
 
 class Resolver {
   private readonly options: Options;
-  private readonly cache: Cache;
-  private extendsResolver: Resolver | undefined;
+  private readonly configs: Configs;
 
-  constructor(options: Options, cache: Cache) {
+  constructor(options: Options, configs: Configs) {
     this.options = options;
-    this.cache = cache;
+    this.configs = configs;
   }
 
   resolveFile(path: string, specifier: string): string {
     const dir = parentOf(path);
     if (dir === undefined) throw new ResolveError('io', `${path} has no parent`);
-    const tsconfig = this.findTsconfig(path);
+    const tsconfig = this.configs.findTsconfig(path);
     return this.resolveImpl(dir, specifier, tsconfig, newCtx());
   }
 
@@ -166,7 +146,7 @@ class Resolver {
    * errors. */
   private findPackageJsonForAPackage(path: string): void {
     if (!insideNodeModules(path)) {
-      this.findPackageJson(path);
+      this.configs.findPackageJson(path);
       return;
     }
     let at: string | undefined = path;
@@ -175,7 +155,7 @@ class Resolver {
       if (isNodeModules(at)) break;
       const parent = parentOf(at);
       if (parent !== undefined && isNodeModules(parent) && (fileName(at)?.startsWith('@') ?? false)) break;
-      this.getPackageJson(at);
+      this.configs.getPackageJson(at);
       at = parent;
     }
   }
@@ -260,7 +240,7 @@ class Resolver {
   }
 
   private loadPackageImports(path: string, specifier: string, tsconfig: TsConfig | undefined, ctx: Ctx): string | undefined {
-    const pkg = this.findPackageJson(path);
+    const pkg = this.configs.findPackageJson(path);
     if (pkg === undefined) return undefined;
     const found = this.packageImportsResolve(specifier, pkg, tsconfig, ctx);
     return found === undefined ? undefined : this.resolveEsmMatch(specifier, found, tsconfig, ctx);
@@ -281,7 +261,7 @@ class Resolver {
   }
 
   private loadAsDirectory(path: string, tsconfig: TsConfig | undefined, ctx: Ctx): string | undefined {
-    const pkg = this.getPackageJson(path);
+    const pkg = this.configs.getPackageJson(path);
     if (pkg !== undefined) {
       for (const written of mainFields(pkg, this.options.mainFields)) {
         const field = written === '' || components(written)[0]?.kind === 'root' ? `./${written}` : written;
@@ -356,7 +336,7 @@ class Resolver {
   }
 
   private loadPackageExports(specifier: string, subpath: string, path: string, tsconfig: TsConfig | undefined, ctx: Ctx): string | undefined {
-    const pkg = this.getPackageJson(path);
+    const pkg = this.configs.getPackageJson(path);
     if (pkg === undefined) return undefined;
     const dotted = dotSubpath(subpath);
     for (const exports of exportsFields(pkg)) {
@@ -368,7 +348,7 @@ class Resolver {
 
   /** A package importing itself by its own name, through its `exports`. */
   private loadPackageSelf(path: string, specifier: string, tsconfig: TsConfig | undefined, ctx: Ctx): string | undefined {
-    const pkg = this.findPackageJson(path);
+    const pkg = this.configs.findPackageJson(path);
     if (pkg === undefined) return undefined;
     const name = packageName(pkg);
     const subpath = name === undefined ? undefined : stripPackageName(specifier, name);
@@ -425,7 +405,7 @@ class Resolver {
         if (modules === undefined) continue;
         const pkgDir = normalizeWith(modules, name);
         if (!isDir(pkgDir)) continue;
-        const pkg = this.getPackageJson(pkgDir);
+        const pkg = this.configs.getPackageJson(pkgDir);
         if (pkg !== undefined) {
           for (const exports of exportsFields(pkg)) {
             const found = this.packageExportsResolve(pkgDir, dotted, exports, tsconfig, ctx);
@@ -630,177 +610,6 @@ class Resolver {
     }
     return undefined;
   }
-
-  /** The nearest `package.json` at or above `path`. Throws a `json` error for
-   * one that does not parse. */
-  private findPackageJson(path: string): PackageJson | undefined {
-    let at = path;
-    while (!isDir(at)) {
-      const parent = parentOf(at);
-      if (parent === undefined) break;
-      at = parent;
-    }
-    return this.findPackageJsonIn(at);
-  }
-
-  private findPackageJsonIn(dir: string): PackageJson | undefined {
-    if (this.cache.packageJsons.has(dir)) return this.cache.packageJsons.get(dir);
-    const path = joinPath(dir, 'package.json');
-    let bytes: Uint8Array;
-    try {
-      bytes = readFileSync(path);
-    } catch {
-      const parent = parentOf(dir);
-      const found = parent === undefined ? undefined : this.findPackageJsonIn(parent);
-      this.cache.packageJsons.set(dir, found);
-      return found;
-    }
-    const pkg = parsePackageJson(path, joinPath(canonicalize(dir), 'package.json'), bytes);
-    this.cache.packageJsons.set(dir, pkg);
-    return pkg;
-  }
-
-  /** The `package.json` directly in `path`. */
-  private getPackageJson(path: string): PackageJson | undefined {
-    const pkg = this.findPackageJson(path);
-    return pkg !== undefined && parentOf(pkg.path) === path ? pkg : undefined;
-  }
-
-  /** The tsconfig that owns the file at `path`: the referenced project that
-   * includes it, if one does. */
-  private findTsconfig(path: string): TsConfig | undefined {
-    const file = parseSpecifier(path).path;
-    if (insideNodeModules(file) || !file.startsWith('/')) return undefined;
-    if (this.cache.fileTsconfigs.has(file)) return this.cache.fileTsconfigs.get(file);
-    const owner = this.findTsconfigAuto(file);
-    const found = owner === undefined ? undefined : resolveTsconfigSolution(owner, file);
-    this.cache.fileTsconfigs.set(file, found);
-    return found;
-  }
-
-  /** The nearest `tsconfig.json` above `path` that owns it. A file no
-   * tsconfig owns resolves with none. */
-  private findTsconfigAuto(path: string): TsConfig | undefined {
-    for (const at of ancestors(path)) {
-      let tsconfig: TsConfig | undefined;
-      if (this.cache.directoryTsconfigs.has(at)) {
-        tsconfig = this.cache.directoryTsconfigs.get(at);
-      } else {
-        const configPath = joinPath(at, 'tsconfig.json');
-        if (isFile(configPath)) {
-          try {
-            tsconfig = this.loadTsconfig(true, configPath, []);
-          } catch (error) {
-            // An unreadable tsconfig is passed over.
-            if (!(error instanceof ResolveError && error.kind === 'tsconfigLoadFailed' && error.ioSource)) throw error;
-          }
-        }
-        this.cache.directoryTsconfigs.set(at, tsconfig);
-      }
-      if (tsconfig !== undefined && claimsOwnershipOf(tsconfig, path)) return tsconfig;
-    }
-    // No tsconfig owns the file: it resolves with no `paths` and no
-    // `baseUrl`, as an inferred project does.
-    return undefined;
-  }
-
-  /** The tsconfig at `path`, with what it extends and, for a root one, the
-   * configs it references; built when it is a root one. `extended` holds the
-   * configs extending it, to catch a cycle. */
-  private loadTsconfig(root: boolean, path: string, extended: string[]): TsConfig {
-    return this.getTsconfig(root, path, (tsconfig) => {
-      if (extended.includes(tsconfig.path)) {
-        throw new ResolveError('tsconfigCircularExtend', [...extended, tsconfig.path].join(' -> '));
-      }
-      const paths = tsconfig.extends.map((specifier) => this.extendedTsconfigPath(directory(tsconfig), tsconfig, specifier));
-      if (paths.length > 0) {
-        extended.push(tsconfig.path);
-        try {
-          // The last base is taken first, so a later one wins.
-          for (const base of paths.reverse()) extendTsconfig(tsconfig, this.loadTsconfig(false, base, extended));
-        } finally {
-          extended.pop();
-        }
-      }
-      // An extended config's references are not its own.
-      if (!root) tsconfig.references = [];
-      for (const reference of tsconfig.references) {
-        const referencePath = normalizeWith(directory(tsconfig), reference);
-        const referenced = this.getTsconfig(true, referencePath, (found) => {
-          if (comparePaths(found.path, tsconfig.path) === 0) throw new ResolveError('tsconfigSelfReference', found.path);
-          this.extendWithBases(found, extended);
-        });
-        tsconfig.referencesResolved.push(referenced);
-      }
-    });
-  }
-
-  /** `tsconfig` takes what it extends, with no check for a cycle through
-   * itself. */
-  private extendWithBases(tsconfig: TsConfig, extended: string[]): void {
-    const paths = tsconfig.extends.map((specifier) => this.extendedTsconfigPath(directory(tsconfig), tsconfig, specifier));
-    for (const base of paths.reverse()) extendTsconfig(tsconfig, this.loadTsconfig(false, base, extended));
-  }
-
-  /** The tsconfig at `path`, a directory holding one, or the path with
-   * `.json` added; `extend` gives it what it takes from others. A root one is
-   * built. Each is read once per path it is asked for by. */
-  private getTsconfig(root: boolean, path: string, extend: (tsconfig: TsConfig) => void): TsConfig {
-    if (root) {
-      const built = this.cache.tsconfigsBuilt.get(path);
-      if (built !== undefined) return built;
-    } else {
-      const raw = this.cache.tsconfigsRaw.get(path);
-      if (raw !== undefined) return raw;
-    }
-    let stat;
-    try {
-      stat = statSync(path, { throwIfNoEntry: false });
-    } catch {
-      stat = undefined;
-    }
-    const configPath = stat?.isFile() ? path : stat?.isDirectory() ? joinPath(path, 'tsconfig.json') : `${path}.json`;
-    let text: string;
-    try {
-      text = decodeUtf8(readFileSync(configPath));
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new ResolveError('tsconfigNotFound', path);
-      throw new ResolveError('tsconfigLoadFailed', `${configPath}: ${ioErrorMessage(error)}`, true);
-    }
-    let canonicalPath: string;
-    try {
-      canonicalPath = canonicalize(configPath);
-    } catch {
-      canonicalPath = configPath;
-    }
-    let tsconfig: TsConfig;
-    try {
-      tsconfig = parseTsconfig(configPath, canonicalPath, text);
-    } catch (error) {
-      if (!(error instanceof ResolveError)) throw error;
-      throw new ResolveError('tsconfigLoadFailed', error.message);
-    }
-    extend(tsconfig);
-    this.cache.tsconfigsRaw.set(path, tsconfig);
-    if (!root) return tsconfig;
-    const built = buildTsconfig(tsconfig);
-    this.cache.tsconfigsBuilt.set(path, built);
-    return built;
-  }
-
-  private extendedTsconfigPath(dir: string, tsconfig: TsConfig, specifier: string): string {
-    if (specifier === '') throw new ResolveError('specifier', specifier);
-    if (specifier.startsWith('/')) return specifier;
-    if (specifier.startsWith('.')) return normalizeWith(directory(tsconfig), specifier);
-    if (specifier.startsWith('#')) throw new Unsupported(`a tsconfig extending a subpath import: ${specifier}`);
-    this.extendsResolver ??= new Resolver(EXTENDS_OPTIONS, this.cache);
-    try {
-      return this.extendsResolver.loadPackageSelfOrNodeModules(dir, specifier, undefined, newCtx());
-    } catch (error) {
-      if (error instanceof ResolveError && error.kind === 'notFound') throw new ResolveError('tsconfigNotFound', specifier);
-      throw error;
-    }
-  }
 }
 
 /** The directory `moduleName` names from `path`: `node_modules` in it, a
@@ -812,14 +621,6 @@ function moduleDirectory(path: string, moduleName: string): string | undefined {
   }
   const modules = joinPath(path, moduleName);
   return isDir(modules) ? modules : undefined;
-}
-
-function canonicalize(path: string): string {
-  try {
-    return realpathSync(path);
-  } catch (error) {
-    throw new ResolveError('io', `${path}: ${ioErrorMessage(error)}`);
-  }
 }
 
 /** A bare specifier's package name, `@scope/name` or `name`, and the rest,

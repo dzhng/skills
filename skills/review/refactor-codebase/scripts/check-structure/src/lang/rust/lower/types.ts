@@ -13,7 +13,7 @@ import type { Node } from '../../../../vendor/web-tree-sitter/tree-sitter.js';
 import { type IrType, formed, newType } from '../../../ir/model.ts';
 import { ASK } from '../../../lower/lowered.ts';
 import type { SourceText } from '../../../parse/grammars.ts';
-import { hasChild, namedChildren, same } from '../../../parse/node.ts';
+import { hasChild, namedChildren } from '../../../parse/node.ts';
 import { rustTrim } from '../../../util/text.ts';
 import { inUseDeclaration, pathHandledElsewhere, typeArguments, typeNameIsDefinition } from './syntax.ts';
 

@@ -2,6 +2,8 @@
 // them: joining a subpath folds its `.` and `..` lexically, and an extension
 // is added or replaced on the text.
 
+import { realpathSync } from 'node:fs';
+import { ioErrorMessage } from '../../../util/io.ts';
 import { components, extension, joinPath, parentOf } from '../../../util/path.ts';
 import { ResolveError } from './error.ts';
 
@@ -113,4 +115,13 @@ function parseQueryFragment(specifier: string, skip: number): Specifier {
   }
   if (escaped.length > 0) path = path.split('').filter((_, i) => !escaped.includes(i)).join('');
   return { path, query, fragment };
+}
+
+/** The real path of `path`. */
+export function canonicalize(path: string): string {
+  try {
+    return realpathSync(path);
+  } catch (error) {
+    throw new ResolveError('io', `${path}: ${ioErrorMessage(error)}`);
+  }
 }

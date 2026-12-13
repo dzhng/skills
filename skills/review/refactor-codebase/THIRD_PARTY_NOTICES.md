@@ -80,8 +80,8 @@ here (under `scripts/check-structure/`):
   `src/lang/typescript/imports.test.ts`
 - `src/treesitter/lang/typescript/lower/` (`mod.rs`, `expr.rs`, `imports.rs`,
   `scope.rs`, `types.rs`, `tests.rs`) → `src/lang/typescript/lower/`
-  (`lower.ts`, `syntax.ts`, `expr.ts`, `imports.ts`, `scope.ts`, `types.ts`,
-  `lower.test.ts`)
+  (`lower.ts`, `syntax.ts`, `statement.ts`, `expr.ts`, `imports.ts`,
+  `scope.ts`, `types.ts`, `lower.test.ts`)
 - `tests/end_to_end.rs` (`an_expression_nested_thousands_deep_is_read_to_its_end`,
   in TypeScript) → `test/support/deep-typescript.ts`
 
@@ -132,8 +132,8 @@ Rust crates that the TypeScript frontend's resolver options use, at the versions
   by Boshen and the oxc-project contributors): `src/lib.rs`,
   `src/tsconfig.rs`, `src/tsconfig_resolver.rs`, `src/specifier.rs`,
   `src/path.rs`, `src/package_json/mod.rs` and the parts of `src/cache/` that
-  decide results → `resolve.ts`, `tsconfig.ts`, `paths.ts`, `package-json.ts`,
-  `error.ts`.
+  decide results → `resolve.ts`, `configs.ts`, `tsconfig.ts`, `paths.ts`,
+  `package-json.ts`, `error.ts`.
 - [`fast-glob`](https://github.com/oxc-project/fast-glob) 1.1.2 (MIT, by
   shulaoda and the fast-glob contributors, forked from Devon Govett's
   `glob-match`, MIT, Copyright (c) 2023 Devon Govett): `src/lib.rs` → `glob.ts`.

@@ -22,7 +22,7 @@ import { type Parsers, SourceText } from '../../../parse/grammars.ts';
 import { hasChild, text } from '../../../parse/node.ts';
 import { lineCount } from '../../../util/text.ts';
 import type { DiscoveredFile } from '../../../workspace/layout.ts';
-import { CodeLowerer } from './expr.ts';
+import { CodeLowerer } from './statement.ts';
 import { lowerImports } from './imports.ts';
 import { isFunction } from './scope.ts';
 import { allOf, children, line, propertyName } from './syntax.ts';
