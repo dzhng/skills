@@ -1,11 +1,10 @@
 // A `package.json` as resolution reads it: its name, its main fields and its
 // `exports` and `imports` maps.
 
+import { decodeUtf8 } from '../../../util/io.ts';
 import { parentOf } from '../../../workspace/path.ts';
 import { ResolveError } from './error.ts';
 import { isAsciiWhitespace } from './jsonc.ts';
-
-const STRICT = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export type JsonObject = { [key: string]: unknown };
 
@@ -24,7 +23,7 @@ export function parsePackageJson(path: string, realpath: string, bytes: Uint8Arr
   if (json.every(isAsciiWhitespace)) throw new ResolveError('json', `${path}: File is empty`);
   let value: unknown;
   try {
-    value = JSON.parse(STRICT.decode(json));
+    value = JSON.parse(decodeUtf8(json));
   } catch (error) {
     throw new ResolveError('json', `${path}: ${(error as Error).message}`);
   }

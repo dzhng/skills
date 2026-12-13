@@ -9,7 +9,7 @@
 // What is outside it throws `Unsupported`, so the import names nothing.
 
 import { readFileSync, realpathSync, statSync } from 'node:fs';
-import { isDir, isFile, ioErrorText } from '../../../util/io.ts';
+import { decodeUtf8, ioErrorMessage, isDir, isFile } from '../../../util/io.ts';
 import { asciiLower, utf8Len } from '../../../util/text.ts';
 import { ancestors, comparePaths, components, extension, fileName, joinPath, parentOf, stripPrefix } from '../../../workspace/path.ts';
 import { ResolveError, Unsupported } from './error.ts';
@@ -762,10 +762,10 @@ class Resolver {
     const configPath = stat?.isFile() ? path : stat?.isDirectory() ? joinPath(path, 'tsconfig.json') : `${path}.json`;
     let text: string;
     try {
-      text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(readFileSync(configPath));
+      text = decodeUtf8(readFileSync(configPath));
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') throw new ResolveError('tsconfigNotFound', path);
-      throw new ResolveError('tsconfigLoadFailed', `${configPath}: ${ioErrorText(error)}`, true);
+      throw new ResolveError('tsconfigLoadFailed', `${configPath}: ${ioErrorMessage(error)}`, true);
     }
     let canonicalPath: string;
     try {
@@ -818,7 +818,7 @@ function canonicalize(path: string): string {
   try {
     return realpathSync(path);
   } catch (error) {
-    throw new ResolveError('io', `${path}: ${ioErrorText(error)}`);
+    throw new ResolveError('io', `${path}: ${ioErrorMessage(error)}`);
   }
 }
 

@@ -3,28 +3,49 @@
 // displays it.
 
 import { readFileSync, statSync } from 'node:fs';
+import { getSystemErrorMessage } from 'node:util';
 
-const STRICT = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
-
-/** What `strerror` says for the errors a read meets. */
-const DESCRIPTIONS: Record<string, string> = {
+/** What `strerror` says of the errors a file operation commonly meets, where
+ * it differs from libuv's wording. */
+const STRERROR: Readonly<Record<string, string>> = {
   ENOENT: 'No such file or directory',
   EACCES: 'Permission denied',
   EPERM: 'Operation not permitted',
   EISDIR: 'Is a directory',
   ENOTDIR: 'Not a directory',
-  ELOOP: 'Too many levels of symbolic links',
+  EEXIST: 'File exists',
+  EROFS: 'Read-only file system',
+  ENOSPC: 'No space left on device',
   ENAMETOOLONG: 'File name too long',
+  ELOOP: 'Too many levels of symbolic links',
 };
 
-/** An error's text as `io::Error`'s `Display` writes it. */
-export function ioErrorText(error: unknown): string {
-  const failure = error as NodeJS.ErrnoException;
-  const description = failure.code === undefined ? undefined : DESCRIPTIONS[failure.code];
-  if (description !== undefined && typeof failure.errno === 'number') {
-    return `${description} (os error ${Math.abs(failure.errno)})`;
+/** A file error as Rust's `io::Error` displays it: `No such file or directory
+ * (os error 2)`. */
+export function ioErrorMessage(error: unknown): string {
+  const system = error as NodeJS.ErrnoException;
+  if (typeof system?.errno !== 'number') return String((error as Error)?.message ?? error);
+  const detail = (system.code !== undefined && STRERROR[system.code]) || getSystemErrorMessage(system.errno);
+  return `${detail} (os error ${Math.abs(system.errno)})`;
+}
+
+/** Bytes that are not UTF-8, as `read_to_string` reports them. */
+export class InvalidUtf8 extends Error {
+  constructor() {
+    super('stream did not contain valid UTF-8');
   }
-  return failure.message ?? String(error);
+}
+
+const STRICT = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
+
+/** `bytes` as `String::from_utf8` reads them, a byte order mark kept: valid
+ * UTF-8, or an `InvalidUtf8`. */
+export function decodeUtf8(bytes: Uint8Array): string {
+  try {
+    return STRICT.decode(bytes);
+  } catch {
+    throw new InvalidUtf8();
+  }
 }
 
 /** `fs::read_to_string`. Throws an `Error` whose message is `io::Error`'s. */
@@ -33,13 +54,9 @@ export function readToString(path: string): string {
   try {
     bytes = readFileSync(path);
   } catch (error) {
-    throw new Error(ioErrorText(error));
+    throw new Error(ioErrorMessage(error));
   }
-  try {
-    return STRICT.decode(bytes);
-  } catch {
-    throw new Error('stream did not contain valid UTF-8');
-  }
+  return decodeUtf8(bytes);
 }
 
 /** `fs::read_to_string(path).ok()`. */

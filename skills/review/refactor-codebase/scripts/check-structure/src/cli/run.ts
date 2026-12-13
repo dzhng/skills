@@ -13,7 +13,9 @@ import { renderJson } from '../report/json.ts';
 import { renderText } from '../report/text.ts';
 import type { Configuration } from '../workspace/configuration.ts';
 import type { Options } from './args.ts';
-import { InvalidUtf8, type Io, ioErrorMessage, readText } from './io.ts';
+import { decodeUtf8, ioErrorMessage } from '../util/io.ts';
+import { parentOf } from '../workspace/path.ts';
+import type { Io } from './io.ts';
 
 /** Why a run cannot go on: reported as `check-structure: <message>`, with exit
  * code 2. */
@@ -89,9 +91,9 @@ async function lint(options: Options, io: Io, loadWorkspace: LoadWorkspace): Pro
 function readAllow(io: Io, path: string): AllowList {
   let text: string;
   try {
-    text = readText(io, path);
+    text = decodeUtf8(io.readFile(path));
   } catch (error) {
-    throw new RunError(`${path}: ${error instanceof InvalidUtf8 ? error.message : ioErrorMessage(error)}`);
+    throw new RunError(`${path}: ${ioErrorMessage(error)}`);
   }
   const allow = AllowList.parse(text);
   if (typeof allow === 'number') throw new RunError(`${path}:${allow}: invalid allowlist entry`);
@@ -112,14 +114,4 @@ function writeAllow(io: Io, allow: AllowList, path: string): void {
   } catch (error) {
     throw new RunError(`${path}: ${ioErrorMessage(error)}`);
   }
-}
-
-/** `Path::parent`: the path without its last component; `''` for a bare name,
- * and none for a root. */
-function parentOf(path: string): string | undefined {
-  const trimmed = path.replace(/\/+$/, '');
-  if (trimmed === '') return undefined;
-  const at = trimmed.lastIndexOf('/');
-  if (at < 0) return '';
-  return trimmed.slice(0, at).replace(/\/+$/, '') || '/';
 }

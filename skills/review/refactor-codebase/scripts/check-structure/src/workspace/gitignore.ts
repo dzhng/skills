@@ -5,6 +5,7 @@
 
 import { readFileSync } from 'node:fs';
 import ignore from '../../vendor/ignore/index.js';
+import { decodeUtf8 } from '../util/io.ts';
 import { joinPath, stripPrefix } from './path.ts';
 
 /** What a matcher says of a path: nothing, ignore it, or re-include it. */
@@ -16,8 +17,6 @@ type TestResult = { ignored: boolean; unignored: boolean };
  * directory, as git does; the crate tests the path alone and leaves parents to
  * the walk, which never enters an ignored directory. */
 type Rules = { _rules: { test(path: string, checkUnignored: boolean, mode: 'regex'): TestResult } };
-
-const UTF8 = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true });
 
 export class Gitignore {
   /** The directory every match is relative to. */
@@ -51,7 +50,7 @@ export class Gitignore {
       splitLines(bytes).forEach((line, index) => {
         let text: string;
         try {
-          text = UTF8.decode(line);
+          text = decodeUtf8(line);
         } catch {
           return;
         }
