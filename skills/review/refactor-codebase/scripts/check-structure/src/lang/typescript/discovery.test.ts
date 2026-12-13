@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { test } from 'node:test';
+import { loadParsers } from '../../parse/grammars.ts';
 import { Configuration } from '../../workspace/configuration.ts';
 import { WorkspaceLayout } from '../../workspace/layout.ts';
 import { TypeScriptFrontend } from './frontend.ts';
+
+const parsers = await loadParsers();
 
 function write(root: string, path: string, text: string): void {
   const file = join(root, path);
@@ -24,7 +27,7 @@ function inWorkspace(name: string, body: (root: string) => void): void {
 
 function discover(root: string): WorkspaceLayout {
   const layout = new WorkspaceLayout(root);
-  new TypeScriptFrontend().discover(root, new Configuration(), layout);
+  new TypeScriptFrontend(parsers).discover(root, new Configuration(), layout);
   return layout;
 }
 
@@ -175,7 +178,7 @@ test('package name falls back to the directory name', () => {
 });
 
 test('detect recognizes JavaScript and TypeScript projects', () => {
-  const frontend = new TypeScriptFrontend();
+  const frontend = new TypeScriptFrontend(parsers);
   inWorkspace('disc', (root) => {
     assert.ok(!frontend.detect(root));
     write(root, 'tsconfig.json', '{}');

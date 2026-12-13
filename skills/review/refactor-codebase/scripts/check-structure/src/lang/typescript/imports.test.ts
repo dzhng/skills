@@ -4,9 +4,12 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, test } from 'node:test';
 import type { Import, ImportKind } from '../../lower/lowered.ts';
+import { loadParsers } from '../../parse/grammars.ts';
 import { Configuration } from '../../workspace/configuration.ts';
 import { type ResolvedImport, WorkspaceLayout } from '../../workspace/layout.ts';
 import { TypeScriptFrontend } from './frontend.ts';
+
+const parsers = await loadParsers();
 
 const roots: string[] = [];
 after(() => {
@@ -20,7 +23,7 @@ function write(root: string, path: string, text: string): void {
 }
 
 class Fixture {
-  readonly frontend = new TypeScriptFrontend();
+  readonly frontend = new TypeScriptFrontend(parsers);
   readonly layout: WorkspaceLayout;
 
   constructor(files: [string, string][]) {

@@ -5,6 +5,7 @@
 
 import { bind } from '../bind/bind.ts';
 import { RustFrontend } from '../lang/rust/frontend.ts';
+import { TypeScriptFrontend } from '../lang/typescript/frontend.ts';
 import { loadParsers } from '../parse/grammars.ts';
 import type { Frontend } from '../workspace/layout.ts';
 import { type Loaded, loadWorkspace, lowerFiles } from '../workspace/load.ts';
@@ -12,7 +13,8 @@ import { type LoadWorkspace, RunError } from './run.ts';
 
 /** Every frontend there is. */
 async function frontends(): Promise<Frontend[]> {
-  return [new RustFrontend(await loadParsers())];
+  const parsers = await loadParsers();
+  return [new RustFrontend(parsers), new TypeScriptFrontend(parsers)];
 }
 
 /** The IR of the workspace whose root is above `start`, out of the languages in

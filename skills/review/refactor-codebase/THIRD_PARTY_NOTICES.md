@@ -77,6 +77,12 @@ here (under `scripts/check-structure/`):
   reader → `src/workspace/pnpm.ts`
 - `src/treesitter/lang/typescript/imports.rs` → `src/lang/typescript/imports.ts`,
   `src/lang/typescript/imports.test.ts`
+- `src/treesitter/lang/typescript/lower/` (`mod.rs`, `expr.rs`, `imports.rs`,
+  `scope.rs`, `types.rs`, `tests.rs`) → `src/lang/typescript/lower/`
+  (`lower.ts`, `syntax.ts`, `expr.ts`, `imports.ts`, `scope.ts`, `types.ts`,
+  `lower.test.ts`)
+- `tests/end_to_end.rs` (`an_expression_nested_thousands_deep_is_read_to_its_end`,
+  in TypeScript) → `test/support/deep-typescript.ts`
 
 ```
 MIT License

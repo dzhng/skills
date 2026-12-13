@@ -1,7 +1,5 @@
-// The port's frontend run on a case in process, for the levels that compare
-// parts of its IR: L2, the layout, and L3, the lowered defs. Until the
-// TypeScript frontend exists, the oracle's IR is compared on its Rust part
-// only.
+// The port's frontends run on a case in process, for the levels that compare
+// parts of its IR: L2, the layout, and L3, the lowered defs.
 
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
@@ -79,28 +77,13 @@ export async function portIr(workspace: string, kase: Pick<Case, 'args' | 'env'>
   const chosen = choices(kase.args);
   if (chosen === undefined) return undefined;
   return withCfgEnv(kase.env, async () => {
-    const languages = chosen.languages.filter((language) => language === 'rust');
-    if (chosen.languages.length > 0 && languages.length === 0) return undefined;
     try {
-      return parseIrJson(writeIr(await loadSource(workspace, chosen.configuration, languages)));
+      return parseIrJson(writeIr(await loadSource(workspace, chosen.configuration, chosen.languages)));
     } catch (error) {
       if (error instanceof RunError) return undefined;
       throw error;
     }
   });
-}
-
-/** `ir` with only its Rust packages, their modules and their files. */
-export function rustPart(ir: IrJson): IrJson {
-  const packages = new Set(
-    ir.defs.filter((def) => def.kind === 'package' && def.language === 'rust').map((def) => def.symbol as string),
-  );
-  const inRust = (symbol: string) => packages.has(symbol) || packages.has(symbol.split('::')[0]!);
-  return {
-    header: ir.header,
-    files: ir.files.filter((file) => inRust(file.module as string)),
-    defs: ir.defs.filter((def) => inRust(def.symbol as string)),
-  };
 }
 
 /** The IR the oracle writes of `directory` with `args`, run with an empty

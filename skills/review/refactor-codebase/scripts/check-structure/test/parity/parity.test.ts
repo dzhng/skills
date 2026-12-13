@@ -28,7 +28,7 @@ import {
   runOracle,
   runPort,
 } from './oracle.ts';
-import { loweredDefs, oracleIr, portIr, rustPart } from './frontend.ts';
+import { loweredDefs, oracleIr, portIr } from './frontend.ts';
 import { type IrJson, parseIrJson, projectLayout, projectUnbound } from './project.ts';
 
 const recorded = corpus.filter((kase) => !kase.tags?.includes('host'));
@@ -167,20 +167,18 @@ test('L1 live: the output on the oracle\'s IR of this repository and of upstream
   assertNoDiffs(diffs);
 });
 
-/** The cases whose golden IR has a Rust part, the part the port reads. */
-function rustCases(): { kase: Case; oracle: IrJson }[] {
+/** The cases with a golden IR, each with it. */
+function irCases(): { kase: Case; oracle: IrJson }[] {
   return recorded.flatMap((kase) => {
     const ir = readGolden(kase.id).ir?.ir;
-    if (ir === undefined || kase.tags?.includes('dropped')) return [];
-    const oracle = rustPart(parseIrJson(ir));
-    return oracle.files.length === 0 && oracle.defs.length === 0 ? [] : [{ kase, oracle }];
+    return ir === undefined || kase.tags?.includes('dropped') ? [] : [{ kase, oracle: parseIrJson(ir) }];
   });
 }
 
 test('L2: the workspace layout of every golden', async () => {
   const diffs: Diff[] = [];
-  const cases = rustCases();
-  assert.ok(cases.length > 40, 'every Rust fixture, variant and scenario');
+  const cases = irCases();
+  assert.ok(cases.length > 50, 'every fixture, variant and scenario');
   for (const { kase, oracle } of cases) {
     const workspace = await materialize(kase);
     try {
@@ -196,28 +194,49 @@ test('L2: the workspace layout of every golden', async () => {
 
 const upstream = process.env.CHECK_STRUCTURE_UPSTREAM;
 
-test('L2 live: the workspace layout of upstream itself and of the cases that depend on the host', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
-  const args = ['--lang', 'rust'];
-  const oracle = rustPart(parseIrJson(await oracleIr(oracleBinary()!, upstream!, args)));
-  const port = await portIr(upstream!, { args });
-  assert.ok(oracle.files.length > 50);
-  const diffs = compare('L2', projectLayout(oracle), port === undefined ? undefined : projectLayout(port));
+/** The real workspaces compared live, each a name, its root and the arguments
+ * it is run with: this repository and its video by default, and upstream when
+ * it is checked out. */
+function liveRoots(): [string, string, string[]][] {
+  const roots: [string, string, string[]][] = [
+    ['this repository', REPOSITORY, []],
+    ['video', `${REPOSITORY}video`, []],
+  ];
+  if (upstream) roots.push(['upstream', upstream, ['--lang', 'rust']]);
+  return roots;
+}
+
+/** `project`ed, the oracle's IR against the port's of every live root and of
+ * every case that depends on the host. */
+async function liveDiffs(level: 'L2' | 'L3', project: (ir: IrJson) => unknown): Promise<Diff[]> {
+  const diffs: Diff[] = [];
+  const named = (name: string, found: Diff[]) => found.map((diff) => ({ ...diff, field: `${name}: ${diff.field}` }));
+  for (const [name, root, args] of liveRoots()) {
+    const oracle = parseIrJson(await oracleIr(oracleBinary()!, root, args));
+    assert.ok(oracle.files.length > 0, name);
+    const port = await portIr(root, { args });
+    diffs.push(...named(name, compare(level, project(oracle), port === undefined ? undefined : project(port))));
+  }
   for (const kase of live) {
     const workspace = await materialize(kase);
     try {
-      const expected = rustPart(parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args)));
+      const expected = parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args));
       const found = await portIr(workspace, kase);
-      diffs.push(...compare('L2', projectLayout(expected), found === undefined ? undefined : projectLayout(found)));
+      diffs.push(...named(kase.id, compare(level, project(expected), found === undefined ? undefined : project(found))));
     } finally {
       await discard(workspace);
     }
   }
-  assertNoDiffs(diffs);
+  return diffs;
+}
+
+test('L2 live: the workspace layout of this repository, its video, upstream and the cases that depend on the host', { skip: !oracleBinary() && 'set CHECK_STRUCTURE_ORACLE' }, async () => {
+  assertNoDiffs(await liveDiffs('L2', projectLayout));
 });
 
 test('L3: the lowered defs of every golden', async () => {
   const diffs: Diff[] = [];
-  for (const { kase, oracle } of rustCases()) {
+  for (const { kase, oracle } of irCases()) {
     const workspace = await materialize(kase);
     try {
       const port = await portIr(workspace, kase);
@@ -230,35 +249,14 @@ test('L3: the lowered defs of every golden', async () => {
   assertNoDiffs(diffs);
 });
 
-test('L3 live: the lowered defs of upstream itself and of the cases that depend on the host', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
-  const args = ['--lang', 'rust'];
-  const oracle = rustPart(parseIrJson(await oracleIr(oracleBinary()!, upstream!, args)));
-  const port = await portIr(upstream!, { args });
-  assert.ok(oracle.defs.length > 1000);
-  const diffs = compare('L3', projectUnbound(loweredDefs(oracle)), port === undefined ? undefined : projectUnbound(loweredDefs(port)));
-  for (const kase of live) {
-    const workspace = await materialize(kase);
-    try {
-      const expected = rustPart(parseIrJson(await oracleIr(oracleBinary()!, workspace, kase.args)));
-      const found = await portIr(workspace, kase);
-      diffs.push(...compare('L3', projectUnbound(loweredDefs(expected)), found === undefined ? undefined : projectUnbound(loweredDefs(found))));
-    } finally {
-      await discard(workspace);
-    }
-  }
-  assertNoDiffs(diffs);
+test('L3 live: the lowered defs of this repository, its video, upstream and the cases that depend on the host', { skip: !oracleBinary() && 'set CHECK_STRUCTURE_ORACLE' }, async () => {
+  assertNoDiffs(await liveDiffs('L3', (ir) => projectUnbound(loweredDefs(ir))));
 });
-
-/** Why a case cannot pass yet: the oracle read TypeScript in it, and the port
- * reads Rust only until its TypeScript frontend exists. */
-function awaiting(golden: Recording): string | undefined {
-  return golden.ir?.ir?.includes('"language":"typescript"') ? 'awaiting TS frontend' : undefined;
-}
 
 test('L4 and L5: the CLI on every case matches its golden', async (t) => {
   for (const kase of recorded) {
     const golden = readGolden(kase.id);
-    await t.test(kase.id, { skip: awaiting(golden) }, async () => {
+    await t.test(kase.id, async () => {
       const port = await portRecording(kase);
       const diffs: Diff[] = [];
       if (golden.ir?.ir !== undefined && port.ir?.ir !== undefined) diffs.push(...compare('L4', golden.ir.ir, port.ir.ir));
@@ -284,8 +282,14 @@ test('L5 live: the CLI on cases that depend on the host matches the oracle', { s
   assertNoDiffs(diffs);
 });
 
-test('L4 and L5 live: the CLI on upstream itself matches the oracle', { skip: !(oracleBinary() && upstream) && 'set CHECK_STRUCTURE_ORACLE and CHECK_STRUCTURE_UPSTREAM' }, async () => {
-  const kase: Case = { id: 'upstream', fixture: null, args: ['--lang', 'rust'] };
+test('L4 and L5 live: the CLI on this repository, its video and upstream matches the oracle', { skip: !oracleBinary() && 'set CHECK_STRUCTURE_ORACLE' }, async (t) => {
+  for (const [name, root, args] of liveRoots()) {
+    await t.test(name, () => liveCli({ id: name, fixture: null, args }, root));
+  }
+});
+
+/** Every mode of the CLI, run by the oracle and by the port in `root`. */
+function liveCli(kase: Case, root: string): void {
   const home = mkdtempSync(join(tmpdir(), 'check-structure-live-'));
   const env = { PATH: process.env.PATH ?? '', HOME: home, XDG_CONFIG_HOME: home, GIT_CONFIG_NOSYSTEM: '1', CARGO_TERM_COLOR: 'never' };
   /** Each mode's run of `command`. */
@@ -294,7 +298,7 @@ test('L4 and L5 live: the CLI on upstream itself matches the oracle', { skip: !(
     for (const mode of ['ir', 'text', 'json', 'allow'] as const) {
       const out = join(home, `${side}.${mode}`);
       const more = { ir: ['--write-ir', out], text: [], json: ['--json'], allow: ['--update-allow', out] }[mode];
-      const ran = spawnSync(command[0]!, [...command.slice(1), ...kase.args, ...more], { cwd: upstream, env, encoding: 'utf8', maxBuffer: 1 << 30 });
+      const ran = spawnSync(command[0]!, [...command.slice(1), ...kase.args, ...more], { cwd: root, env, encoding: 'utf8', maxBuffer: 1 << 30 });
       const outputs: Outputs = { exit: ran.status ?? -1, stdout: ran.stdout, stderr: ran.stderr.replaceAll(out, '<out>') };
       if (mode === 'ir') outputs.ir = readFileSync(out, 'utf8');
       if (mode === 'allow') outputs.allow = readFileSync(out, 'utf8');
@@ -309,4 +313,4 @@ test('L4 and L5 live: the CLI on upstream itself matches the oracle', { skip: !(
   } finally {
     rmSync(home, { recursive: true, force: true });
   }
-});
+}

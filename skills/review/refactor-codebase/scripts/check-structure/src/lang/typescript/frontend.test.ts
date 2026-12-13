@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
-import type { Import } from '../../lower/lowered.ts';
+import { analyze } from '../../analysis/analyze.ts';
+import type { Program } from '../../analysis/program.ts';
+import { bind } from '../../bind/bind.ts';
+import { loadParsers } from '../../parse/grammars.ts';
 import { Configuration } from '../../workspace/configuration.ts';
 import { WorkspaceLayout } from '../../workspace/layout.ts';
 import { TypeScriptFrontend } from './frontend.ts';
+
+const frontend = new TypeScriptFrontend(await loadParsers());
+
+/** What the lints read of the workspace at `root`, read by this frontend
+ * alone. */
+function programOf(root: string): Program {
+  const configuration = new Configuration();
+  const layout = new WorkspaceLayout(root);
+  frontend.discover(root, configuration, layout);
+  const lowered = layout.files.map((file) => frontend.lowerFile(file, readFileSync(file.absPath, 'utf8'), configuration));
+  return analyze(bind(layout, lowered, [frontend]));
+}
 
 function write(root: string, path: string, text: string): void {
   const file = join(root, path);
@@ -14,11 +29,6 @@ function write(root: string, path: string, text: string): void {
   writeFileSync(file, text);
 }
 
-// Upstream's test of this name goes on to lower and bind the workspace into a
-// model: `Queue.push` forwards to `Ring.push`, `Queue.headValue` copies a
-// field, and `queue.push(item)` in `app.ts` reaches `Queue.push`. That half
-// needs TypeScript lowering, so it lands with slice 11; this half checks what
-// discovery and resolution give the model.
 test('a TypeScript workspace resolves into a model', () => {
   const root = mkdtempSync(join(tmpdir(), 'check-structure-ts-program-'));
   try {
@@ -31,20 +41,42 @@ test('a TypeScript workspace resolves into a model', () => {
     );
     write(root, 'src/app.ts', "\nimport { Queue } from './queue';\nimport { Item } from './ring';\n\nexport function run(queue: Queue, item: Item): void {\n  queue.push(item);\n}\n");
 
-    const frontend = new TypeScriptFrontend();
-    const layout = new WorkspaceLayout(root);
-    frontend.discover(root, new Configuration(), layout);
-    assert.equal(layout.files.length, 3);
+    const program = programOf(root);
+    assert.equal(program.files.length, 3);
 
-    const bound = (from: string, specifier: string, name: string) => {
-      const file = layout.files.find((each) => each.relPath === from)!;
-      const import_: Import = { scope: 'file', path: [specifier], specifier, kind: { kind: 'named', name, alias: undefined }, reexport: false };
-      const resolved = frontend.bindImport(layout, file, file.moduleId, import_);
-      return resolved && layout.tree.display(resolved.module);
+    const item = (name: string, kind: string) => {
+      const found = program.items.findIndex((each) => each.name === name && each.kind === kind);
+      assert.ok(found >= 0, `no \`${name}\` item`);
+      return found;
     };
-    assert.equal(bound('src/queue.ts', './ring', 'Ring'), 'app/src/ring');
-    assert.equal(bound('src/app.ts', './queue', 'Queue'), 'app/src/queue');
-    assert.equal(bound('src/app.ts', './ring', 'Item'), 'app/src/ring');
+    const member = (name: string, parent: number) => {
+      const found = program.items.findIndex((each) => each.name === name && each.parent === parent);
+      assert.ok(found >= 0, `no \`${name}\` member`);
+      return found;
+    };
+    const queue = item('Queue', 'type');
+    const ring = item('Ring', 'type');
+    const push = item('push', 'function');
+    const ringPush = program.items.findIndex((each) => each.name === 'push' && each.kind === 'function' && each.parent === ring);
+    assert.ok(ringPush >= 0, 'Ring::push');
+    assert.equal(program.items[push]!.parent, queue);
+
+    // `this.ring.push(item)` forwards to `Ring::push` on the `ring` field.
+    assert.deepEqual(program.wrappers.get(push), { kind: 'forwarder', target: ringPush, fields: [member('Queue::ring', queue)] });
+
+    // The getter hands out a primitive field, so it is an accessor that copies.
+    assert.deepEqual(program.wrappers.get(member('headValue', queue)), {
+      kind: 'accessor',
+      copied: [member('Queue::head', queue)],
+      lent: [],
+      toRead: false,
+    });
+
+    // `queue.push(item)` in app.ts reaches the class through its import.
+    assert.ok(
+      program.references.some((reference) => reference.item === push && !reference.copies),
+      'the call resolves to Queue::push',
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

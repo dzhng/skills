@@ -344,7 +344,7 @@ impl Queue {
   });
 });
 
-test('each file binds its imports as its language does', { skip: 'awaiting TS frontend' }, async () => {
+test('each file binds its imports as its language does', async () => {
   const program = await programWith([
     ['Cargo.toml', '[package]\nname = "p"\nversion = "0.1.0"\n'],
     ['src/lib.rs', 'mod core;\nuse crate::core::Thing;\npub fn f(_t: Thing) {}\n'],

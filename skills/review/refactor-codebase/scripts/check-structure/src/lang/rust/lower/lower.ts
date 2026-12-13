@@ -26,7 +26,7 @@ import {
   newType,
   withChildren,
 } from '../../../ir/model.ts';
-import { ASK, type Decl, type ImportKind, type Lowered, newLowered, type Scope } from '../../../lower/lowered.ts';
+import { ASK, type Decl, type ImportKind, type Lowered, newLowered, type Scope, unasked } from '../../../lower/lowered.ts';
 import { type Parsers, SourceText } from '../../../parse/grammars.ts';
 import { lineCount, rustTrim } from '../../../util/text.ts';
 import type { Configuration } from '../../../workspace/configuration.ts';
@@ -595,13 +595,6 @@ export function same(a: Node | null | undefined, b: Node | null | undefined): bo
 /** Whether `node` is written with a visibility: `pub`, `pub(crate)`. */
 function hasVisibility(node: Node): boolean {
   return namedChildren(node).some((child) => child.type === 'visibility_modifier');
-}
-
-/** `ty` asking for no symbol anywhere in it. */
-function unasked(written: IrType): IrType {
-  written.symbol = undefined;
-  written.args = written.args.map(unasked);
-  return written;
 }
 
 function selfPassing(written: IrType | undefined): Passing {

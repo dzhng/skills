@@ -21,6 +21,14 @@ export function asks(symbol: Symbol | undefined): boolean {
   return symbol === ASK;
 }
 
+/** `written` with nothing in it asking what it names: a type whose names the
+ * code already asks about where it is written. */
+export function unasked(written: IrType): IrType {
+  written.symbol = undefined;
+  written.args = written.args.map(unasked);
+  return written;
+}
+
 /** Which module of a file something is written in: `'file'`, the file's own
  * module, or the index in `Lowered.inlineModules` of an inline one. */
 export type Scope = 'file' | number;

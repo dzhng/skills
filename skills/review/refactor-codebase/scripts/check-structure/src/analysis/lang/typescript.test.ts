@@ -3,14 +3,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bodyOf, checkWrapperBodies, fieldNames, modes, uses } from '../../../test/support/lang-uses.ts';
-import { NO_ORACLE, workspace } from '../../../test/support/oracle-ir.ts';
+import { sourceIr } from '../../../test/support/source-ir.ts';
 import type { IrDef, IrWorkspace } from '../../ir/model.ts';
 import { body } from './body.ts';
 
-const options = { skip: NO_ORACLE };
-
 function typescript(name: string, source: string): Promise<IrWorkspace> {
-  return workspace([
+  return sourceIr([
     ['package.json', '{"name":"app"}'],
     [name, source],
   ]);
@@ -21,7 +19,7 @@ function functions(workspace: IrWorkspace, name: string): IrDef[] {
   return workspace.defs.filter((def) => def.name === name && def.kind === 'function');
 }
 
-test('a method forwards, reads or computes', options, async () => {
+test('a method forwards, reads or computes', async () => {
   const ws = await typescript(
     'src/queue.ts',
     `
@@ -68,7 +66,7 @@ export class Queue<T> {
   assert.ok(body('typescript', make).computes);
 });
 
-test('a function forwards to a method of a parameter or a function', options, async () => {
+test('a function forwards to a method of a parameter or a function', async () => {
   const ws = await typescript(
     'src/functions.ts',
     `
@@ -90,7 +88,7 @@ const plain = function (a: string) { return helper(a); };
   assert.deepEqual([plain.forwarding.callee.kind, plain.forwarding.callee.name], ['name', 'helper']);
 });
 
-test('a use writes, calls or reads', options, async () => {
+test('a use writes, calls or reads', async () => {
   const ws = await typescript(
     'src/refs.ts',
     `
@@ -132,7 +130,7 @@ function f(q: Queue, item: Item) {
   assert.deepEqual(helper.receiver, { kind: 'path' }, "a namespace's members are read from a path");
 });
 
-test('mutating method calls are work and other calls are method calls', options, async () => {
+test('mutating method calls are work and other calls are method calls', async () => {
   const ws = await typescript(
     'src/fields.ts',
     `
@@ -150,7 +148,7 @@ class Counter {
   assert.deepEqual(modes(ws, 'typescript', 'push', true), ['work']);
 });
 
-test('a component that maps computes', options, async () => {
+test('a component that maps computes', async () => {
   const ws = await typescript(
     'src/App.tsx',
     `
@@ -168,7 +166,7 @@ export function App({ items }: Props): JSX.Element {
   assert.deepEqual(map.receiver, { kind: 'local', name: 'items' });
 });
 
-test('wrapper bodies follow the shared rule', options, async () => {
+test('wrapper bodies follow the shared rule', async () => {
   const ws = await typescript(
     'src/holder.ts',
     `
