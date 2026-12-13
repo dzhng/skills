@@ -62,8 +62,8 @@ function recordingDiffs(level: Level, oracle: Recording, port: Recording, kase: 
       diffs.push({ level, field: mode, oracle: a ? 'ran' : 'not run', port: b ? 'ran' : 'not run' });
       continue;
     }
-    const left = normalize(a, kase);
-    const right = normalize(b, kase);
+    const left = normalize(a, kase, 'oracle');
+    const right = normalize(b, kase, 'port');
     if (left.exit !== right.exit) {
       diffs.push({ level, field: `${mode}.exit`, oracle: String(left.exit), port: String(right.exit) });
     }

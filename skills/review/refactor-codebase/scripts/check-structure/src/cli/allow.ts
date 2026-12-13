@@ -1,10 +1,10 @@
 // Plain-text allowlist for existing architectural debt. One `<lint> <key>` per
 // line, sorted. Fixing an allowed entry never fails the check.
 
-import { compareLints, type Diagnostic, type Lint, parseLint } from './lint/diagnostic.ts';
-import { TOOL } from './name.ts';
-import { compareBytes, compareTuple, SortedSet } from './util/order.ts';
-import { rustLines, rustTrim } from './util/text.ts';
+import { compareLints, type Diagnostic, type Lint, parseLint } from '../lint/diagnostic.ts';
+import { TOOL } from '../name.ts';
+import { compareBytes, compareTuple, SortedSet } from '../util/order.ts';
+import { rustLines, rustTrim } from '../util/text.ts';
 
 type Entry = [Lint, string];
 

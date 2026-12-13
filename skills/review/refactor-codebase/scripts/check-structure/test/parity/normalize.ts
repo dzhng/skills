@@ -12,10 +12,13 @@ import type { Outputs } from './oracle.ts';
 /** The oracle's name, where its output writes it. */
 const UPSTREAM = 'deslop-please';
 
+/** Whose outputs a rule rewrites. */
+export type Side = 'oracle' | 'port';
+
 export type Rule = {
   name: string;
   applies: (kase: Case) => boolean;
-  apply: (outputs: Outputs) => Outputs;
+  apply: (outputs: Outputs, side: Side) => Outputs;
 };
 
 const always = () => true;
@@ -25,11 +28,12 @@ function onStreams(rewrite: (text: string) => string): (outputs: Outputs) => Out
 }
 
 export const rules: Rule[] = [
-  // 3. Dropped surface: a run that uses it only fails, with exit code 2.
+  // 3. Dropped surface: whatever the oracle does with it, the port rejects it
+  // as unknown, an argument or a language, and exits 2 having read nothing.
   {
     name: 'dropped-surface',
     applies: (kase) => kase.tags?.includes('dropped') ?? false,
-    apply: (outputs) => ({ exit: outputs.exit, stdout: '', stderr: '' }),
+    apply: (outputs, side) => (side === 'oracle' || rejected(outputs) ? REJECTED : outputs),
   },
   // 1. The IR header names its producer.
   {
@@ -106,12 +110,28 @@ export const rules: Rule[] = [
   },
 ];
 
-/** `outputs` with every rule that applies to `kase` applied. */
-export function normalize(outputs: Outputs, kase: Case): Outputs {
-  return rules.reduce((out, rule) => (rule.applies(kase) ? rule.apply(out) : out), outputs);
+/** What a run on dropped surface normalizes to. */
+const REJECTED: Outputs = { exit: 2, stdout: '', stderr: 'rejected as unknown\n' };
+
+/** Whether a run rejected an argument it does not know, before reading
+ * anything. */
+function rejected(outputs: Outputs): boolean {
+  const [first] = outputs.stderr.split('\n');
+  return (
+    outputs.exit === 2 &&
+    outputs.stdout === '' &&
+    outputs.ir === undefined &&
+    outputs.allow === undefined &&
+    new RegExp(`^${TOOL}: (unexpected argument '|'[^']*' is not a language: )`).test(first!)
+  );
+}
+
+/** `outputs`, by `side`, with every rule that applies to `kase` applied. */
+export function normalize(outputs: Outputs, kase: Case, side: Side): Outputs {
+  return rules.reduce((out, rule) => (rule.applies(kase) ? rule.apply(out, side) : out), outputs);
 }
 
 /** The IR with only its header normalized, as level L4 compares it. */
 export function normalizeIrHeader(ir: string): string {
-  return rules.find((rule) => rule.name === 'producer')!.apply({ exit: 0, stdout: '', stderr: '', ir }).ir!;
+  return rules.find((rule) => rule.name === 'producer')!.apply({ exit: 0, stdout: '', stderr: '', ir }, 'port').ir!;
 }

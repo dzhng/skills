@@ -2,10 +2,10 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { NO_ORACLE, workspace } from '../../test/support/oracle-ir.ts';
+import { sourceIr as workspace } from '../../test/support/source-ir.ts';
 import { analyze } from './analyze.ts';
 
-test('accessor signatures determine whether fields are lent or copied', { skip: NO_ORACLE }, async () => {
+test('accessor signatures determine whether fields are lent or copied', async () => {
   const program = analyze(
     await workspace([
       ['Cargo.toml', '[package]\nname = "p"\nversion = "0.1.0"\n'],

@@ -40,7 +40,7 @@ here (under `scripts/check-structure/`):
 - `src/format/mod.rs` → `src/report/text.ts`, `src/report/json.ts`,
   `src/report/color.ts`
 - `src/format/picture.rs` → `src/report/picture.ts`
-- `src/allow.rs` → `src/allow.ts`
+- `src/allow.rs` → `src/cli/allow.ts`
 - `src/main.rs` (the arguments, the run and the exit code, without SARIF and
   `--from-ir`) → `src/cli/args.ts`, `src/cli/run.ts`, `src/cli/main.ts`
 - `tests/ir_round_trip.rs` (its contract) → `src/lint/check.test.ts`
@@ -51,8 +51,14 @@ here (under `scripts/check-structure/`):
   `src/workspace/layout.ts`, `src/workspace/path.ts`, `src/workspace/glob.ts`
 - `src/treesitter/mod.rs` (`ir`, reading and lowering each file) →
   `src/workspace/load.ts`
-- `src/treesitter/bind/mod.rs` and `bind/emit.rs` (the files, packages and
-  modules binding writes) → `src/lower/ir-before-bind.ts`
+- `src/treesitter/mod.rs` (`ir`, with discovery, lowering and binding) →
+  `src/cli/source.ts`
+- `src/treesitter/bind/` (Rust and TypeScript only, without `bind_jvm`) →
+  `src/bind/`: `mod.rs` → `bind.ts` and `binder.ts`, `scope.rs` →
+  `scope.ts`, `env.rs` → `env.ts`, `types.rs` → `types.ts`, `emit.rs` →
+  `emit.ts`, `tests.rs` → `bind.test.ts`
+- `src/analysis/tests.rs` (`workspace`, on the port's own frontend) →
+  `test/support/source-ir.ts`
 - `src/treesitter/lowered.rs` → `src/lower/lowered.ts`
 - `src/treesitter/lang/rust/cfg.rs` → `src/lang/rust/cfg.ts`
 - `src/treesitter/lang/rust/discovery.rs` → `src/lang/rust/discovery.ts`

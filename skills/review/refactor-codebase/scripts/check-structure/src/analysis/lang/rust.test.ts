@@ -3,12 +3,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bodyOf, checkWrapperBodies, def, fieldNames, modes, type Use, uses } from '../../../test/support/lang-uses.ts';
-import { NO_ORACLE, workspace } from '../../../test/support/oracle-ir.ts';
+import { sourceIr as workspace } from '../../../test/support/source-ir.ts';
 import type { IrWorkspace } from '../../ir/model.ts';
 import { holdsNothing } from './lang.ts';
 import type { Receiver } from './receiver.ts';
-
-const options = { skip: NO_ORACLE };
 
 function rust(source: string): Promise<IrWorkspace> {
   return workspace([
@@ -21,14 +19,14 @@ function computes(workspace: IrWorkspace, name: string): boolean {
   return bodyOf(workspace, 'rust', name).computes;
 }
 
-test('a marker field holds nothing', options, async () => {
+test('a marker field holds nothing', async () => {
   const ws = await rust('pub struct Queue { pub items: Vec<u32>, head: usize, marker: PhantomData<fn()> }\n');
   const ty = (name: string) => def(ws, name).ty!;
   assert.ok(holdsNothing('rust', ty('Queue::marker')));
   assert.ok(!holdsNothing('rust', ty('Queue::items')));
 });
 
-test('a body computes when it works something out', options, async () => {
+test('a body computes when it works something out', async () => {
   const ws = await rust(`
 struct Queue { items: Vec<u32>, head: usize }
 impl Queue {
@@ -49,7 +47,7 @@ fn checks(q: &Queue) -> bool { q.items.len() > 1 }
   assert.deepEqual(def(ws, 'Queue::make').params, []);
 });
 
-test('a forwarder passes its parameters to one call', options, async () => {
+test('a forwarder passes its parameters to one call', async () => {
   const ws = await rust(`
 struct Wrapper { inner: Vec<u32> }
 impl Wrapper {
@@ -81,7 +79,7 @@ fn commented(&self, x: u32) -> u32 {
   assert.deepEqual(forwarding('commented'), ['name', 'helper', []]);
 });
 
-test('an accessor lends, writes or reads the fields of its receiver', options, async () => {
+test('an accessor lends, writes or reads the fields of its receiver', async () => {
   const ws = await rust(`
 struct Wrapper { items: Vec<u32>, head: usize }
 impl Wrapper {
@@ -125,7 +123,7 @@ fn borrowed(&self, at: usize) -> u32 { (&self.values)[at] }
   }
 });
 
-test('an accessor lends to write through interior mutability, callbacks and builders', options, async () => {
+test('an accessor lends to write through interior mutability, callbacks and builders', async () => {
   const ws = await rust(`
 struct State { items: Mutex<Vec<u32>>, head: Cell<usize>, count: usize }
 impl State {
@@ -150,7 +148,7 @@ impl State {
   assert.ok(accessor('with_count').ops.get('count')!.write);
 });
 
-test('a member use reads, borrows, calls or works on it', options, async () => {
+test('a member use reads, borrows, calls or works on it', async () => {
   const ws = await rust(`
 struct Queue { items: Vec<u32>, head: usize }
 fn work(q: &mut Queue) {
@@ -182,7 +180,7 @@ let _ = q.items.get();
   assert.deepEqual(uses(ws, 'rust', 'items')[3]!.receiver, { kind: 'local', name: 'q' });
 });
 
-test('a method call uses what it returns as its caller does', options, async () => {
+test('a method call uses what it returns as its caller does', async () => {
   const ws = await rust(`
 struct Queue { items: Vec<u32>, head: usize }
 impl Queue {
@@ -205,7 +203,7 @@ let _ = q.items();
   assert.deepEqual(results('head'), ['copyOrRead']);
 });
 
-test('a member is read from self, a chain of fields or a call', options, async () => {
+test('a member is read from self, a chain of fields or a call', async () => {
   const ws = await rust(`
 struct Inner { buf: Vec<u32> }
 struct Wrapper { inner: Inner }
@@ -226,7 +224,7 @@ fn wrap(&self) -> u32 { create().inner.buf.len() as u32 }
   assert.ok(len.some((found) => is(found, { kind: 'callResult' }, ['inner', 'buf'])));
 });
 
-test('a struct literal reads into the fields it builds', options, async () => {
+test('a struct literal reads into the fields it builds', async () => {
   const ws = await rust(`
 struct Queue { items: Vec<u32>, head: usize }
 fn build(head: usize) -> Queue { Queue { items: Vec::new(), head } }
@@ -239,7 +237,7 @@ fn build(head: usize) -> Queue { Queue { items: Vec::new(), head } }
   }
 });
 
-test('macro arguments are read as code', options, async () => {
+test('macro arguments are read as code', async () => {
   const ws = await rust(
     'struct Flags { names: Vec<String>, target: String }\nimpl Flags {\n    fn describe(&self) -> String {\n        format!("{}: {}", self.target, self.names.join(","))\n    }\n    fn empty(&self) -> Vec<String> {\n        vec![]\n    }\n}\nfn report(flags: &Flags) {\n    println!("{}", flags.names.len());\n}\n',
   );
@@ -247,7 +245,7 @@ test('macro arguments are read as code', options, async () => {
   assert.ok(!computes(ws, 'Flags::empty'));
 });
 
-test('a typed self receiver still forwards', options, async () => {
+test('a typed self receiver still forwards', async () => {
   const ws = await rust(`
 struct Cache;
 struct Insert<'a>(&'a Cache);
@@ -266,7 +264,7 @@ impl Cache {
   assert.ok(bodyOf(ws, 'rust', 'Cache::insert').forwarding !== undefined, 'a typed self receiver still forwards');
 });
 
-test('wrapper bodies follow the shared rule', options, async () => {
+test('wrapper bodies follow the shared rule', async () => {
   const ws = await rust(`
 struct Holder { item: Vec<u32> }
 impl Holder {
@@ -282,7 +280,7 @@ impl Holder {
   checkWrapperBodies(ws, 'rust', 'Holder::');
 });
 
-test('storing parameters through pass-through calls', options, async () => {
+test('storing parameters through pass-through calls', async () => {
   const ws = await rust(`
 struct Holder { item: Option<Vec<u32>>, slot: Cell<Vec<u32>> }
 impl Holder {

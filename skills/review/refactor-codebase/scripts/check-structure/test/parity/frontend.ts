@@ -1,5 +1,5 @@
-// The port's frontend run on a case, for the levels that compare what it
-// decides before binding: L2, the layout, and L3, the lowered defs. Until the
+// The port's frontend run on a case in process, for the levels that compare
+// parts of its IR: L2, the layout, and L3, the lowered defs. Until the
 // TypeScript frontend exists, the oracle's IR is compared on its Rust part
 // only.
 
@@ -7,13 +7,11 @@ import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { RunError } from '../../src/cli/run.ts';
+import { loadSource } from '../../src/cli/source.ts';
 import { writeIr } from '../../src/ir/jsonl.ts';
-import { RustFrontend } from '../../src/lang/rust/frontend.ts';
 import { type Language, parseLanguage } from '../../src/model/language.ts';
-import { loadParsers } from '../../src/parse/grammars.ts';
 import { Configuration } from '../../src/workspace/configuration.ts';
-import { irBeforeBind } from '../../src/lower/ir-before-bind.ts';
-import { loadWorkspace, lowerFiles } from '../../src/workspace/load.ts';
 import type { Case } from './corpus.ts';
 import { type IrJson, type JsonObject, parseIrJson } from './project.ts';
 
@@ -75,23 +73,20 @@ export async function withCfgEnv<T>(env: Record<string, string> | undefined, bod
   }
 }
 
-/** The IR the port writes of `workspace` before binding, as the oracle's case
- * would run there. */
+/** The IR the port writes of `workspace`, as the oracle's case would run
+ * there. */
 export async function portIr(workspace: string, kase: Pick<Case, 'args' | 'env'>): Promise<IrJson | undefined> {
   const chosen = choices(kase.args);
   if (chosen === undefined) return undefined;
-  const parsers = await loadParsers();
   return withCfgEnv(kase.env, async () => {
     const languages = chosen.languages.filter((language) => language === 'rust');
     if (chosen.languages.length > 0 && languages.length === 0) return undefined;
-    let loaded;
     try {
-      loaded = loadWorkspace(workspace, chosen.configuration, languages, [new RustFrontend(parsers)]);
-    } catch {
-      return undefined;
+      return parseIrJson(writeIr(await loadSource(workspace, chosen.configuration, languages)));
+    } catch (error) {
+      if (error instanceof RunError) return undefined;
+      throw error;
     }
-    const lowered = lowerFiles(loaded.layout, loaded.frontends, chosen.configuration);
-    return parseIrJson(writeIr(irBeforeBind(loaded.layout, lowered)));
   });
 }
 

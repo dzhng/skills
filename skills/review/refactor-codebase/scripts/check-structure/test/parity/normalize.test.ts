@@ -14,8 +14,8 @@ const out = (fields: Partial<Outputs>): Outputs => ({ exit: 0, stdout: '', stder
 /** Asserts the oracle's and the port's forms normalize to the same outputs
  * under `kase`, and that `apart` stays apart from `port`. */
 function permits(kase: Case, oracle: Partial<Outputs>, port: Partial<Outputs>, apart: Partial<Outputs>): void {
-  assert.deepEqual(normalize(out(oracle), kase), normalize(out(port), kase));
-  assert.notDeepEqual(normalize(out(apart), kase), normalize(out(port), kase));
+  assert.deepEqual(normalize(out(oracle), kase, 'oracle'), normalize(out(port), kase, 'port'));
+  assert.notDeepEqual(normalize(out(oracle), kase, 'oracle'), normalize(out(apart), kase, 'port'));
 }
 
 test('every rule has a test below', () => {
@@ -106,15 +106,18 @@ test('language-list: errors that list the languages the tool reads', () => {
   );
 });
 
-test('dropped-surface: a case using dropped surface compares its exit code only', () => {
+test('dropped-surface: whatever the oracle does, the port rejects the argument as unknown', () => {
+  const unexpected = "check-structure: unexpected argument '--sarif'\nusage: check-structure [crate_or_mod]\n";
+  permits(dropped, { exit: 0, stdout: '{"version":"2.1.0"}\n' }, { exit: 2, stderr: unexpected }, { exit: 0 });
+  permits(dropped, { exit: 0 }, { exit: 2, stderr: unexpected }, { exit: 2, stderr: 'check-structure: no Rust workspace found\n' });
   permits(
     dropped,
-    { exit: 2, stderr: 'deslop-please: no go workspace found\n' },
-    { exit: 2, stderr: "check-structure: 'go' is not a language\n" },
-    { exit: 0 },
+    { exit: 2, stderr: 'deslop-please: no Go workspace found\n' },
+    { exit: 2, stderr: "check-structure: 'go' is not a language: use 'rust' or 'typescript'\n" },
+    { exit: 1, stderr: "check-structure: 'go' is not a language: use 'rust' or 'typescript'\n" },
   );
   // Elsewhere the same outputs stay apart.
-  assert.notDeepEqual(normalize(out({ exit: 2, stderr: 'a\n' }), plain), normalize(out({ exit: 2, stderr: 'b\n' }), plain));
+  assert.notDeepEqual(normalize(out({ exit: 0 }), plain, 'oracle'), normalize(out({ exit: 2, stderr: unexpected }), plain, 'port'));
 });
 
 test('foreign-root: a case tagged so may find its workspace root elsewhere', () => {
@@ -126,15 +129,15 @@ test('foreign-root: a case tagged so may find its workspace root elsewhere', () 
     { exit: 1, stderr: none('<workspace>') },
   );
   assert.notDeepEqual(
-    normalize(out({ stderr: none('<workspace>/gosvc') }), plain),
-    normalize(out({ stderr: none('<workspace>') }), plain),
+    normalize(out({ stderr: none('<workspace>/gosvc') }), plain, 'oracle'),
+    normalize(out({ stderr: none('<workspace>') }), plain, 'port'),
   );
 });
 
 test('the rules cover every place a golden names the oracle', () => {
   for (const kase of corpus.filter((kase) => !kase.tags?.includes('host'))) {
     for (const [mode, outputs] of Object.entries(readGolden(kase.id))) {
-      const normalized = normalize(outputs, kase);
+      const normalized = normalize(outputs, kase, 'oracle');
       for (const field of ['stdout', 'stderr', 'ir', 'allow'] as const) {
         assert.doesNotMatch(normalized[field] ?? '', /deslop/i, `${kase.id} ${mode}.${field}`);
       }

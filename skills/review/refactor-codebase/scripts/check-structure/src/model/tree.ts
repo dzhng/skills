@@ -35,6 +35,15 @@ export class Tree {
     return 0;
   }
 
+  /** A copy whose nodes change apart from this tree's. */
+  clone(): Tree {
+    const copy = new Tree();
+    copy.nodes.length = 0;
+    for (const node of this.nodes) copy.nodes.push({ ...node });
+    for (const [key, id] of this.children) copy.children.set(key, id);
+    return copy;
+  }
+
   /** The child of `parent` with this kind and name, made if it is new, in
    * `parent`'s language. */
   child(parent: NodeId, kind: NodeKind, name: string): NodeId {

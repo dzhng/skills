@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { AllowList } from './allow.ts';
-import type { Diagnostic } from './lint/diagnostic.ts';
+import type { Diagnostic } from '../lint/diagnostic.ts';
 
 function tangle(key: string): Diagnostic {
   return { lint: 'tangle', key, message: '', location: undefined, notes: [], picture: { kind: 'circle', steps: [], rest: undefined } };

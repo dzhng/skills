@@ -28,10 +28,8 @@ export const ALLOW_OUT = '../out.allow';
  * every run. */
 export const WORKSPACE = '<workspace>';
 
-/** The slice that wires `run()` to the workspace loader sets this. */
-const PORT_CLI_READY = false;
-
-const LAUNCHER = fileURLToPath(new URL('../../check-structure.mjs', import.meta.url));
+/** The port's launcher. */
+export const LAUNCHER = fileURLToPath(new URL('../../check-structure.mjs', import.meta.url));
 
 export function oracleBinary(): string | undefined {
   return process.env.CHECK_STRUCTURE_ORACLE || undefined;
@@ -44,7 +42,6 @@ export const runOracle: Runner = (workspace, args, env) => {
 };
 
 export const runPort: Runner = (workspace, args, env) => {
-  if (!PORT_CLI_READY) throw new NotImplemented('the port has no CLI on a workspace yet');
   return run(process.execPath, [LAUNCHER], workspace, args, env);
 };
 

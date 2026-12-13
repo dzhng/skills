@@ -1,7 +1,7 @@
 // A run: read the workspace, lint it, and report, write the allow file or
 // write the IR.
 
-import { AllowList } from '../allow.ts';
+import { AllowList } from './allow.ts';
 import { analyze } from '../analysis/analyze.ts';
 import { writeIr } from '../ir/jsonl.ts';
 import type { IrWorkspace } from '../ir/model.ts';

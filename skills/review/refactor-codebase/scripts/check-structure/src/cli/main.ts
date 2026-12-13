@@ -3,13 +3,8 @@
 import { TOOL, VERSION } from '../name.ts';
 import { parseArgs, usage } from './args.ts';
 import { type Io, processIo } from './io.ts';
-import { type LoadWorkspace, RunError, run } from './run.ts';
-
-/** Reads a workspace from its source. The frontends that do are not ported
- * yet. */
-const loadSource: LoadWorkspace = async () => {
-  throw new RunError('reading a workspace from source is not supported yet');
-};
+import { type LoadWorkspace, run } from './run.ts';
+import { loadSource } from './source.ts';
 
 export function main(argv: string[]): Promise<number> {
   return cli(argv, processIo(), loadSource);

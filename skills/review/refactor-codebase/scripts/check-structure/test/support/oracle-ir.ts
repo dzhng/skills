@@ -1,6 +1,6 @@
 // The IR of a small workspace, as the oracle writes it. Tests of the analysis
-// that upstream runs on its own frontend's IR run on the oracle's until the
-// port has a frontend of its own.
+// that upstream runs on its own TypeScript frontend's IR run on the oracle's
+// until the port reads TypeScript.
 
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
