@@ -71,8 +71,9 @@ weighs (N2), and the findings the tool reports in its own code (N3).
 - **The alternative not built:** move `test/` out of the skill folder, for
   example to a repo-level `tests/check-structure/`. Installs would be about
   3 MB smaller, but the skill would no longer carry its own proof.
-- **The gap:** you approved "about 5 MB" in the plan. The goldens and fixtures
-  grew past that estimate.
+- **The gap:** the plan estimated about 5 MB. That was the agent's call in the
+  plan's decision table, and you approved the plan as a whole. The goldens and
+  fixtures grew past it.
 - **The reach:** every install, and every future skill that copies this
   layout.
 - **Verdict:** needs-user (it is about distribution cost).
@@ -113,13 +114,15 @@ weighs (N2), and the findings the tool reports in its own code (N3).
 
 None after the whole-spec review. These were found and corrected before close:
 
-- two IO modules;
+- two owners of IO error text and UTF-8 decoding, now merged into
+  `src/util/io.ts` (`src/cli/io.ts` keeps only the injected `Io`);
 - two different `Path::parent` implementations;
-- four ways to run the oracle;
+- four ways to run the oracle (now `test/parity/oracle.ts`, plus one direct
+  call in the live L0 test in `src/ir/jsonl.test.ts`);
 - a second argument parser;
 - leftover build scaffolding in the parity harness;
-- whitespace-only lines in a `.gitignore`, which the port dropped but the Rust
-  `ignore` crate keeps as patterns;
+- `.gitignore` lines of tabs or other non-space whitespace, which the port
+  dropped but the Rust `ignore` crate keeps as patterns;
 - a CRLF `.git` file whose `\r` the port kept but the crate strips.
 
 ## Sound: the architecture you now own
@@ -137,11 +140,13 @@ None after the whole-spec review. These were found and corrected before close:
   - TS and Rust lowering are class chains:
     - TS: `TypeReader` → `CodeLowerer` → `Lowerer`
     - Rust: `TypeReader` → `CodeLowerer` → `LocalReader` → `Lowerer`
-  - Tree-sitter node helpers have one home, `src/parse/node.ts`.
+  - The node helpers both lowerings share live in `src/parse/node.ts`; TS-only
+    ones stay in `lower/syntax.ts`.
   - Bind's shared state is `src/bind/binder.ts`, with the passes as functions
     over it.
-  - The ingest pipeline (`ir()`) and the list of frontends live in
-    `src/cli/source.ts`.
+  - Upstream's `ir()` is `loadSource` in `src/cli/source.ts`, with the
+    list of frontends there and per-file reading and lowering in
+    `src/workspace/load.ts`.
   - `allow.ts` moved into `src/cli/`, and `path.ts` into `src/util/`.
   - `analysis/mod.rs` is split into `program.ts` and `analyze.ts`, and the
     circle lints sit in `src/lint/circles/`.
@@ -213,7 +218,8 @@ None after the whole-spec review. These were found and corrected before close:
 | A malformed `Cargo.toml` | the `toml` crate's message | the vendored `smol-toml`'s |
 | A malformed IR line | serde's message | JavaScript's `JSON.parse` message |
 
-The IR reader is reached only by tests; there is no `--from-ir` flag.
+The IR reader is reached only by tests and the `dev/` scripts; there is no
+`--from-ir` flag.
 
 Filesystem errors print Rust-style text (`No such file or directory (os error
 2)`) from one strerror table in `src/util/io.ts`. Codes missing from the table
@@ -239,21 +245,29 @@ Normal output is byte-identical.
   from upstream's end-to-end tests), the oracle's output in every mode is
   committed under `test/parity/golden/`. The modes are IR, text, JSON and the
   allow file.
-  - `run.json` records the oracle's commit and a digest of the case's inputs,
-    so a stale golden fails.
+  - `run.json` records the oracle's commit, a digest of the case's inputs, the
+    arguments and env, and each mode's exit code and stderr. A stale golden
+    fails.
   - `node --test` replays them with no Rust anywhere.
 - **Comparison levels:** L0 (IR read/write), L1 (lints from IR), L2 (layout),
   L3 (lowered defs), and L4/L5 (whole IR and CLI output, byte-exact).
 - **Live checks:** with `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run on this
-  repo, `video/` and upstream's repo.
+  repo, `video/` and the `gated/host` case, and L0 round-trips the oracle's IR
+  of the fixtures and this repo. Upstream's repo is added when
+  `CHECK_STRUCTURE_UPSTREAM` is also set.
   - Live L1–L3 were dropped as redundant with L4/L5.
 - **Harness details:**
   - The workspace path is masked as `<workspace>` on both sides.
   - Runs get only `PATH` plus pinned variables, including an empty `HOME`.
-  - `gated` cases pin `--target x86_64-unknown-linux-gnu` so goldens don't
-    depend on the machine.
-  - The only permitted differences are named rules in `normalize.ts`: the tool
-    name, the version, and the dropped surface.
+  - Recorded `gated` cases pin `--target x86_64-unknown-linux-gnu`, so goldens
+    don't depend on the machine. `gated/host` runs live only.
+  - The only permitted differences are named rules in `normalize.ts`:
+    - the tool name (IR producer, message prefix, fixed-note line, allow
+      header);
+    - the usage text;
+    - the version;
+    - the list of languages in errors;
+    - the dropped surface.
 
 ### S8. Runs happen on a worker thread with a 64 MB stack
 
@@ -291,8 +305,9 @@ under the 20 s budget, so there is no worker pool.
   - json-strip-comments (Apache-2.0, full license text in
     `THIRD_PARTY_NOTICES.md`).
 
-Every vendored file has a sha256 in `vendor/SOURCES.md`, and a test fails on
-any file without one.
+Every file copied from a source has a sha256 in `vendor/SOURCES.md`, and a
+test fails on any file without one. Our own files are exempt: the `.d.ts`
+re-export, the patch, and `SOURCES.md` itself.
 
 ### S11. The Rust grammar comes from GitHub, the TS grammars from npm
 
@@ -345,4 +360,4 @@ any file without one.
 - `--version` printing `check-structure 0.1.0`;
 - case ids being paths;
 - the ordering helpers in `src/util/order.ts`;
-- 10 small text helpers that copy Rust's character rules.
+- the 15 small text helpers that copy Rust's character rules.
