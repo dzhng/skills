@@ -2,7 +2,7 @@
 // `exports` and `imports` maps.
 
 import { decodeUtf8 } from '../../../util/io.ts';
-import { parentOf } from '../../../workspace/path.ts';
+import { parentOf } from '../../../util/path.ts';
 import { ResolveError } from './error.ts';
 import { isAsciiWhitespace } from './jsonc.ts';
 

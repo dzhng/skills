@@ -23,7 +23,7 @@ import {
   parentOf,
   slashPath,
   stripPrefix,
-} from '../../workspace/path.ts';
+} from '../../util/path.ts';
 import { asArray, asStr, parseToml, strings, type TomlTable, type TomlValue, tomlGet } from '../../workspace/toml.ts';
 import {
   attributesOf,

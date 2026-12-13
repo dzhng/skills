@@ -4,9 +4,9 @@
 // directory.
 
 import { readFileSync } from 'node:fs';
+import { joinPath, stripPrefix } from '../util/path.ts';
 import ignore from '../../vendor/ignore/index.js';
 import { decodeUtf8 } from '../util/io.ts';
-import { joinPath, stripPrefix } from './path.ts';
 
 /** What a matcher says of a path: nothing, ignore it, or re-include it. */
 export type Match = 'none' | 'ignore' | 'whitelist';

@@ -2,7 +2,7 @@
 // them: joining a subpath folds its `.` and `..` lexically, and an extension
 // is added or replaced on the text.
 
-import { components, extension, joinPath, parentOf } from '../../../workspace/path.ts';
+import { components, extension, joinPath, parentOf } from '../../../util/path.ts';
 import { ResolveError } from './error.ts';
 
 /** `subpath` resolved against `base`, its `.` and `..` folded without I/O. An

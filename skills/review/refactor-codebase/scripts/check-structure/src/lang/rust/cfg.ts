@@ -6,6 +6,7 @@
 // are read from `CARGO_ENCODED_RUSTFLAGS` / `RUSTFLAGS`, and unknown
 // predicates evaluate to false (matching `rustc`).
 
+import { joinPath, parentOf } from '../../util/path.ts';
 import type { Node } from '../../../vendor/web-tree-sitter/tree-sitter.js';
 import type { SourceText } from '../../parse/grammars.ts';
 import { text } from '../../parse/node.ts';
@@ -13,7 +14,6 @@ import { compareBytes, SortedMap, SortedSet } from '../../util/order.ts';
 import { readToStringOk, isFile } from '../../util/io.ts';
 import { asciiLower, rustTrim, splitWhitespace } from '../../util/text.ts';
 import { type Configuration, hostArch } from '../../workspace/configuration.ts';
-import { joinPath, parentOf } from '../../workspace/path.ts';
 import { asArray, asTable, parseToml, strings, type TomlValue, tomlGet } from '../../workspace/toml.ts';
 
 /** Whether code behind an attribute is built normally and/or for tests. */

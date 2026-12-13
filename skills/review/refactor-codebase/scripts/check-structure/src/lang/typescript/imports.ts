@@ -3,8 +3,8 @@
 
 import { realpathSync } from 'node:fs';
 import type { Import } from '../../lower/lowered.ts';
+import { components, stripPrefix } from '../../util/path.ts';
 import type { DiscoveredFile, ResolvedImport, WorkspaceLayout } from '../../workspace/layout.ts';
-import { components, stripPrefix } from '../../workspace/path.ts';
 import type { Resolve } from './resolve/resolve.ts';
 
 /** The module `import`, written in `fromFile`, names. */

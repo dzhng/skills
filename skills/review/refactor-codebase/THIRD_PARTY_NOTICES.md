@@ -48,7 +48,7 @@ here (under `scripts/check-structure/`):
   manifests, and `load`) → `src/workspace/root.ts`, `src/workspace/load.ts`
 - `src/treesitter/lang/mod.rs` (`WorkspaceLayout`, `DiscoveredFile`,
   `ResolvedImport`, `LanguageFrontend`, `relative_path` and the glob helpers) →
-  `src/workspace/layout.ts`, `src/workspace/path.ts`, `src/workspace/glob.ts`
+  `src/workspace/layout.ts`, `src/util/path.ts`, `src/workspace/glob.ts`
 - `src/treesitter/mod.rs` (`ir`, reading and lowering each file) →
   `src/workspace/load.ts`
 - `src/treesitter/mod.rs` (`ir`, with discovery, lowering and binding) →
@@ -66,8 +66,9 @@ here (under `scripts/check-structure/`):
   `src/lang/rust/frontend.ts`, `src/lang/rust/frontend.test.ts`
 - `src/treesitter/lang/rust/imports.rs` → `src/lang/rust/imports.ts`
 - `src/treesitter/lang/rust/lower/` (`mod.rs`, `expr.rs`, `locals.rs`,
-  `types.rs`, `tests.rs`) → `src/lang/rust/lower/` (`lower.ts`, `expr.ts`,
-  `locals.ts`, `types.ts`, `lower.test.ts`)
+  `types.rs`, `tests.rs`) → `src/lang/rust/lower/` (`lower.ts`, `syntax.ts`,
+  `expr.ts`, `locals.ts`, `types.ts`, `lower.test.ts`), with the node helpers
+  both lowerings share in `src/parse/node.ts`
 - `src/treesitter/lang/typescript/mod.rs` (`TypeScriptFrontend`, the source
   extensions, the resolver's options, and its test) →
   `src/lang/typescript/frontend.ts`, `src/lang/typescript/source.ts`,
@@ -117,7 +118,8 @@ each with its license.
 `src/workspace/walk.ts` and `src/workspace/gitignore.ts` follow the walk and
 the ignore-file precedence of the Rust crate
 [`ignore`](https://github.com/BurntSushi/ripgrep/tree/master/crates/ignore)
-0.4.35 (MIT or Unlicense), `WalkBuilder` with its standard filters.
+0.4.35 (MIT or Unlicense), `WalkBuilder` with its standard filters, and
+`gitignore.ts` ports its `trim_trailing_unescaped_spaces`.
 `vendor/SOURCES.md` lists every file, its source and its sha256.
 
 ## Ported resolution crates

@@ -3,10 +3,10 @@
 import type { NodeId } from '../../model/tree.ts';
 import { compareBytes } from '../../util/order.ts';
 import { isFile, readToString } from '../../util/io.ts';
+import { fileName, joinPath, relativePath } from '../../util/path.ts';
 import { rustTrim } from '../../util/text.ts';
 import { matchesAnyExclude, matchesAnyGlob } from '../../workspace/glob.ts';
 import type { WorkspaceLayout } from '../../workspace/layout.ts';
-import { fileName, joinPath, relativePath } from '../../workspace/path.ts';
 import { pnpmPatterns, trimEndSlashes, trimStartDotSlashes } from '../../workspace/pnpm.ts';
 import { walk, type WalkEntry } from '../../workspace/walk.ts';
 import { isSourceFile } from './source.ts';

@@ -3,7 +3,7 @@
 // A config is parsed alone, then takes what it extends, then is built: its
 // paths made absolute and `${configDir}` put in.
 
-import { comparePaths, extension, joinPath, parentOf, stripPrefix } from '../../../workspace/path.ts';
+import { comparePaths, extension, joinPath, parentOf, stripPrefix } from '../../../util/path.ts';
 import { utf8Len } from '../../../util/text.ts';
 import { ResolveError, Unsupported } from './error.ts';
 import { globMatch } from './glob.ts';

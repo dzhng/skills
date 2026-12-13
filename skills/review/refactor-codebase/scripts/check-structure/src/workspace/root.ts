@@ -3,7 +3,7 @@
 // of.
 
 import { readToStringOk, isFile } from '../util/io.ts';
-import { ancestors, joinPath } from './path.ts';
+import { ancestors, joinPath } from '../util/path.ts';
 import { parseToml, tomlGet } from './toml.ts';
 
 const JS_MANIFESTS = ['package.json', 'tsconfig.json', 'jsconfig.json', 'pnpm-workspace.yaml'];

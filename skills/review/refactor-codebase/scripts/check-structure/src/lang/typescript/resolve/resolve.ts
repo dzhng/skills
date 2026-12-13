@@ -10,8 +10,8 @@
 
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { decodeUtf8, ioErrorMessage, isDir, isFile } from '../../../util/io.ts';
+import { ancestors, comparePaths, components, extension, fileName, joinPath, parentOf, stripPrefix } from '../../../util/path.ts';
 import { asciiLower, utf8Len } from '../../../util/text.ts';
-import { ancestors, comparePaths, components, extension, fileName, joinPath, parentOf, stripPrefix } from '../../../workspace/path.ts';
 import { ResolveError, Unsupported } from './error.ts';
 import {
   asObject,

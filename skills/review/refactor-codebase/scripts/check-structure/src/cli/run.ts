@@ -1,6 +1,7 @@
 // A run: read the workspace, lint it, and report, write the allow file or
 // write the IR.
 
+import { parentOf } from '../util/path.ts';
 import { AllowList } from './allow.ts';
 import { analyze } from '../analysis/analyze.ts';
 import { writeIr } from '../ir/jsonl.ts';
@@ -14,7 +15,6 @@ import { renderText } from '../report/text.ts';
 import type { Configuration } from '../workspace/configuration.ts';
 import type { Options } from './args.ts';
 import { decodeUtf8, ioErrorMessage } from '../util/io.ts';
-import { parentOf } from '../workspace/path.ts';
 import type { Io } from './io.ts';
 
 /** Why a run cannot go on: reported as `check-structure: <message>`, with exit

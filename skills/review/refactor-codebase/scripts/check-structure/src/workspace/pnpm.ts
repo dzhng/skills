@@ -2,8 +2,8 @@
 // line by line: the file's only part a workspace's layout needs.
 
 import { isFile, readToString } from '../util/io.ts';
+import { joinPath } from '../util/path.ts';
 import { rustLines, rustTrim } from '../util/text.ts';
-import { joinPath } from './path.ts';
 
 /** Patterns `[includes, excludes]` listed under `packages:` in
  * `pnpm-workspace.yaml`. Throws an `Error` whose message is the tool's. */

@@ -7,9 +7,9 @@
 
 import { lstatSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { exists } from '../util/io.ts';
+import { ancestors, comparePaths, fileName, joinPath, parentOf, stripPrefix } from '../util/path.ts';
 import { rustLines } from '../util/text.ts';
 import { Gitignore, type Match } from './gitignore.ts';
-import { ancestors, comparePaths, fileName, joinPath, parentOf, stripPrefix } from './path.ts';
 
 export type WalkEntry = {
   path: string;

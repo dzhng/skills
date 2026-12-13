@@ -2,7 +2,7 @@
 // `..` and `.` as written, and comparing and stripping go by components, so
 // `a//b/./c` is `a/b/c` there but `a/../b` stays as it is.
 
-import { compareBytes, compareSequence } from '../util/order.ts';
+import { compareBytes, compareSequence } from './order.ts';
 
 /** One component of a path: `/` for the root, `.` for a leading one, `..`,
  * or a name. */
