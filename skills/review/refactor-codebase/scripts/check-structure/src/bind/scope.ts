@@ -276,7 +276,7 @@ function lookupName(binder: Binder, module: NodeId, name: string): Target | unde
 }
 
 /** A name in one module only, not in those around it. */
-export function lookupDirect(binder: Binder, module: NodeId, name: string): Target | undefined {
+function lookupDirect(binder: Binder, module: NodeId, name: string): Target | undefined {
   const namespace = binder.moduleNamespaces.get(module)?.get(name);
   if (namespace !== undefined) return { kind: 'module', node: namespace };
   const declared = binder.moduleDecls.get(module)?.get(name);
@@ -292,11 +292,11 @@ export function lookupDirect(binder: Binder, module: NodeId, name: string): Targ
   return undefined;
 }
 
-export function packageRoot(binder: Binder, module: NodeId): NodeId {
+function packageRoot(binder: Binder, module: NodeId): NodeId {
   return binder.tree.packageOf(module) ?? binder.tree.root();
 }
 
-export function memberAny(binder: Binder, entry: number, name: string): number | undefined {
+function memberAny(binder: Binder, entry: number, name: string): number | undefined {
   const current = binder.entries[entry]!;
   if (isModule(current)) {
     if (current.module === undefined) return undefined;

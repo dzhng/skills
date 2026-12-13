@@ -618,7 +618,7 @@ export function pathName(l: Lowerer, node: Node, asks: boolean): IrNode {
 
 /** The types written inside a path: `Task` in `Vec::<Task>::new`, `Queue` and
  * `Iterator` in `<Queue as Iterator>::next`. */
-export function pathTypes(l: Lowerer, node: Node): IrNode[] {
+function pathTypes(l: Lowerer, node: Node): IrNode[] {
   switch (node.type) {
     case 'scoped_identifier':
     case 'scoped_type_identifier':

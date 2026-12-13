@@ -36,7 +36,7 @@ export function or(a: Cfg, b: Cfg): Cfg {
   return { normal: a.normal || b.normal, test: a.test || b.test };
 }
 
-export function negate(cfg: Cfg): Cfg {
+function negate(cfg: Cfg): Cfg {
   return { normal: !cfg.normal, test: !cfg.test };
 }
 
@@ -45,7 +45,7 @@ export function built(cfg: Cfg): boolean {
   return cfg.normal || cfg.test;
 }
 
-export function fromBool(value: boolean): Cfg {
+function fromBool(value: boolean): Cfg {
   return value ? ALWAYS : NEVER;
 }
 
@@ -442,7 +442,7 @@ type CustomCfgs = [SortedSet<string>, SortedMap<string, SortedSet<string>>];
 
 /** Custom `--cfg` flags from `CARGO_ENCODED_RUSTFLAGS` (takes precedence) or
  * `RUSTFLAGS`. */
-export function rustflagsCfgs(env: NodeJS.ProcessEnv): CustomCfgs {
+function rustflagsCfgs(env: NodeJS.ProcessEnv): CustomCfgs {
   const encoded = env.CARGO_ENCODED_RUSTFLAGS;
   if (encoded !== undefined && encoded !== '') return parseRustflagsCfgs(encoded.split('\x1f'));
   const flags = env.RUSTFLAGS;
@@ -551,7 +551,7 @@ export function featuresForFile(file: string, cargo: Configuration): SortedSet<s
 }
 
 /** The closest `Cargo.toml` above `file`. */
-export function nearestManifest(file: string): string | undefined {
+function nearestManifest(file: string): string | undefined {
   for (let directory = parentOf(file); directory !== undefined; directory = parentOf(directory)) {
     const candidate = joinPath(directory, 'Cargo.toml');
     if (isFile(candidate)) return candidate;

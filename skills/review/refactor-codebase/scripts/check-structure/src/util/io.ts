@@ -30,7 +30,7 @@ export function ioErrorMessage(error: unknown): string {
 }
 
 /** Bytes that are not UTF-8, as `read_to_string` reports them. */
-export class InvalidUtf8 extends Error {
+class InvalidUtf8 extends Error {
   constructor() {
     super('stream did not contain valid UTF-8');
   }

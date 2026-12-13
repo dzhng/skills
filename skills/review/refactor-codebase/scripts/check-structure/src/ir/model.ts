@@ -274,7 +274,7 @@ export type NodeKind =
   /** Anything else, holding its parts. */
   | 'other';
 
-export const NODE_KINDS: readonly NodeKind[] = [
+const NODE_KINDS: readonly NodeKind[] = [
   'name',
   'local',
   'lit',

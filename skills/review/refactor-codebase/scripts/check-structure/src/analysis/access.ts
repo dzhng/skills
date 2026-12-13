@@ -167,7 +167,7 @@ export function access(language: Language | undefined, methods: Methods, node: I
 }
 
 /** Whether `node` is the first child of `parent`. */
-export function firstOf(parent: IrNode, node: IrNode): boolean {
+function firstOf(parent: IrNode, node: IrNode): boolean {
   return parent.children.length > 0 && parent.children[0] === node;
 }
 

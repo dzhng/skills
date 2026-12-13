@@ -24,7 +24,7 @@ import { counted, inScope, listed, moduleLocation, withoutGenerics } from './nam
  * not having to learn about how they work internally is negated by the cost of
  * learning and using their interfaces". The two are equal when it shows as
  * much as it hides. */
-export const BREAK_EVEN = 1;
+const BREAK_EVEN = 1;
 
 export function check(program: Program, graph: Graph, scope: NodeId | undefined): Diagnostic[] {
   const tree = program.tree;

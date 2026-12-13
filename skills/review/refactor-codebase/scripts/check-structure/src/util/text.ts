@@ -22,8 +22,6 @@ export function lineCount(text: string): number {
 // strips U+FEFF and keeps U+0085.
 const WHITE_SPACE = '\\t\\n\\v\\f\\r \\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000';
 const TRIM = new RegExp(`^[${WHITE_SPACE}]+|[${WHITE_SPACE}]+$`, 'g');
-const TRIM_START = new RegExp(`^[${WHITE_SPACE}]+`);
-const TRIM_END = new RegExp(`[${WHITE_SPACE}]+$`);
 
 const IS_WHITE_SPACE = new RegExp(`^[${WHITE_SPACE}]$`);
 
@@ -36,22 +34,9 @@ export function rustTrim(text: string): string {
   return text.replace(TRIM, '');
 }
 
-export function rustTrimStart(text: string): string {
-  return text.replace(TRIM_START, '');
-}
-
-export function rustTrimEnd(text: string): string {
-  return text.replace(TRIM_END, '');
-}
-
 /** `to_ascii_lowercase`: only A–Z change. */
 export function asciiLower(text: string): string {
   return text.replace(/[A-Z]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 32));
-}
-
-/** `to_ascii_uppercase`: only a–z change. */
-export function asciiUpper(text: string): string {
-  return text.replace(/[a-z]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 32));
 }
 
 const LOSSY = new TextDecoder('utf-8', { fatal: false, ignoreBOM: true });
@@ -85,17 +70,11 @@ export function padChars(text: string, width: number): string {
 }
 
 const UPPERCASE = /^\p{Uppercase}$/u;
-const ALPHABETIC = /^\p{Alphabetic}$/u;
 const ALPHANUMERIC = /^[\p{Alphabetic}\p{N}]$/u;
 
 /** `char::is_uppercase`, of one code point. */
 export function isUppercase(c: string): boolean {
   return UPPERCASE.test(c);
-}
-
-/** `char::is_alphabetic`, of one code point. */
-export function isAlphabetic(c: string): boolean {
-  return ALPHABETIC.test(c);
 }
 
 /** `char::is_alphanumeric`, of one code point. */

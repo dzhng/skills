@@ -15,11 +15,11 @@ import { inScope, listed } from './naming.ts';
 /** The most files and directories one directory holds. Past fifteen names, a
  * listing is searched rather than read, and its files want directories of
  * their own, by what they are about. */
-export const MOST_MEMBERS = 15;
+const MOST_MEMBERS = 15;
 
 /** The most lines one file has. Past 2,000, a file holds parts that want files
  * of their own. */
-export const MOST_LINES = 2_000;
+const MOST_LINES = 2_000;
 
 export function check(program: Program, scope: NodeId | undefined): Diagnostic[] {
   const concerned = (file: File) => inScope(program.tree, scope, file.module);

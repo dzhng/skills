@@ -165,7 +165,7 @@ export function ty(l: Lowerer, node: Node): IrType {
 
 /** The types written in `node`, outermost first, in the order they are
  * written: a def's generic parameters, bounds and `where` clause. */
-export function typesIn(l: Lowerer, node: Node): IrType[] {
+function typesIn(l: Lowerer, node: Node): IrType[] {
   const types: IrType[] = [];
   for (const child of namedChildren(node)) {
     const kind = child.type;

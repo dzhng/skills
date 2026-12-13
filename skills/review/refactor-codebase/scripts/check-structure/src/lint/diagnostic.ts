@@ -10,7 +10,7 @@
 export const HELD_IN_MIND = 7;
 
 /** Every lint by its name, in the order reports sort by. */
-export const LINTS = [
+const LINTS = [
   'module-cycle',
   'tangle',
   'field-leak',

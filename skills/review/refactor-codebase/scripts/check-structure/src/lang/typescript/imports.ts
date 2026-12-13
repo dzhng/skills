@@ -34,7 +34,7 @@ export function bindImport(
 
 /** The workspace-relative, `/`-separated form of `path`, if it is inside the
  * workspace. */
-export function workspaceRelative(layout: WorkspaceLayout, path: string): string | undefined {
+function workspaceRelative(layout: WorkspaceLayout, path: string): string | undefined {
   const relative = stripPrefix(path, layout.root);
   if (relative !== undefined) return relativeString(relative);
   // The resolver follows symlinks, so its answer may be canonical while the

@@ -29,10 +29,6 @@ export function compareNumbers(a: number, b: number): number {
   return a - b;
 }
 
-export function compareBooleans(a: boolean, b: boolean): number {
-  return Number(a) - Number(b);
-}
-
 /** Orders `Option<T>` as Rust does: `None` first. */
 export function compareOption<T>(compare: Compare<T>): Compare<T | undefined> {
   return (a, b) => {
