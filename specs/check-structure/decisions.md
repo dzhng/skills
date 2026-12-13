@@ -174,3 +174,26 @@ pass; consolidated when the spec closes.
   - integer-like JSON keys, which JavaScript reorders.
 
   *Accepted: very unlikely, and noted here.*
+
+## Slice 11 (delegated: TS lowering and the TS end to end)
+
+- **TS lowering is a chain of classes** (`TypeReader` → `CodeLowerer` →
+  `Lowerer`), not free functions. Written as free functions, the oracle
+  reported a 19-function tangle in `expr`. Upstream avoids it because they are
+  all methods of one `Lowerer`. *Sound.*
+- **Helpers moved to break cycles:**
+  - `decorators`, `heritage`, `class_body` and `enum_values` went from
+    `mod.rs` to `expr.ts`;
+  - the small syntax readers went to `syntax.ts`;
+  - the upstream function `constructor` is now the method `constructed`.
+
+  *Sound.*
+- **`unasked` moved to `src/lower/lowered.ts`,** shared by Rust and TS. *Sound.*
+- **The TS analysis tests run on the port's own frontend.**
+  `test/support/oracle-ir.ts` is deleted. This settles the slice 04–06
+  provisional entry. *Sound.*
+- **The "awaiting TS frontend" skip is gone,** and L2 and L3 compare whole IRs,
+  not just their Rust part. This settles the slice 09 provisional entry.
+  *Sound.*
+- **The deep TS test runs `cli()` on the worker** against a temporary workspace.
+  Upstream's version is JVM-only. *Sound.*

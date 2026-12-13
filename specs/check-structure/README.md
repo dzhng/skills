@@ -2,10 +2,10 @@
 
 ## Next Agent Prompt
 
-*Status (2026-12-13):* slices 01–10 done. Rust runs end to end, byte-exact
-with the oracle, including live on upstream's repo (port 0.85 s, oracle 0.19 s).
-Next: slice 11 (TS lowering; then the 9 cases skipped as "awaiting TS frontend"
-must pass), then 12. Tests:
+*Status (2026-12-13):* slices 01–11 done. Rust and TS/JS run end to end,
+byte-exact with the oracle on every golden and live on this repo, `video/`
+and upstream. 348 tests, none skipped with the oracle set. Timings: this repo
+2.2 s (oracle 0.38 s), upstream 0.85 s (oracle 0.19 s). Next: slice 12. Tests:
 `npm run test:check-structure`. Type check: `npm run typecheck:check-structure`.
 Decisions made during the build go in [decisions.md](decisions.md).
 
@@ -48,7 +48,7 @@ On the machine this was built on, the checkout and its build are at
 - [x] 08 [Rust lowering](slices/08-rust-lowering.md)
 - [x] 09 [Bind and the Rust end to end](slices/09-bind-and-rust-end-to-end.md)
 - [x] 10 [TS discovery and resolver](slices/10-ts-discovery-and-resolver.md)
-- [ ] 11 [TS lowering and the TS end to end](slices/11-ts-lowering-and-end-to-end.md)
+- [x] 11 [TS lowering and the TS end to end](slices/11-ts-lowering-and-end-to-end.md)
 - [ ] 12 [Ship: skill wiring, install smoke test, performance](slices/12-ship.md)
 
 When every slice is checked, run [close-spec](../../skills/implement/close-spec/SKILL.md).

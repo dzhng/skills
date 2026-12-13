@@ -6,10 +6,11 @@ default.
 
 ## Seam
 
-- `src/lang/typescript/lower/*`: `lowerTypeScript(file, source, cfg, parsers): Lowered`.
+- `src/lang/typescript/lower/*`: `lower(file, source, tsx, parsers): Lowered`, as upstream's (it reads no configuration).
 - `src/lang/typescript/{imports,frontend}.ts`.
-- Upstream uses `byte_range()` as map keys in TS lowering
-  (`lower/mod.rs:382–440`). The port keeps them: `startIndex:endIndex` are byte offsets too.
+- Upstream keys its defs map and scope cache by `node.id()`, and only the
+  `parents` list by byte range. The port keeps both: `startIndex`/`endIndex`
+  are byte offsets too.
 
 ## Probe
 
