@@ -30,14 +30,14 @@ test('a line nested exactly 8,192 deep reads and writes back, and one more is re
 
 // L0: every IR the oracle writes reads back and writes out byte for byte. The
 // IRs are written live, for upstream's Rust and TypeScript fixtures, for this
-// repository, and for upstream's own source.
+// tool's own source, and for upstream's.
 const oracle = process.env.CHECK_STRUCTURE_ORACLE;
 test(
   'IRs the oracle writes read back and write out byte for byte',
   { skip: oracle ? false : 'CHECK_STRUCTURE_ORACLE is not set, so there is no oracle to write IRs' },
   () => {
     const upstream = process.env.CHECK_STRUCTURE_UPSTREAM ?? dirname(dirname(dirname(oracle!)));
-    const repo = fileURLToPath(new URL('../../../../../../../', import.meta.url));
+    const tool = fileURLToPath(new URL('../../', import.meta.url));
     const fixtures = join(upstream, 'tests/fixtures');
     const out = mkdtempSync(join(tmpdir(), 'check-structure-l0-'));
     try {
@@ -45,7 +45,7 @@ test(
         ...readdirSync(fixtures)
           .filter((name) => !['go', 'python', 'swift', 'jvm'].includes(name))
           .map((name): [string, string, string] => [`fixture-${name}`, join(fixtures, name), 'rust,typescript']),
-        ['repo', repo, 'rust,typescript'],
+        ['tool', tool, 'rust,typescript'],
         ['upstream', upstream, 'rust'],
       ];
       const paths = runs.map(([name, cwd, lang]) => {

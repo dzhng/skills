@@ -251,9 +251,9 @@ Normal output is byte-identical.
   - `node --test` replays them with no Rust anywhere.
 - **Comparison levels:** L0 (IR read/write), L1 (lints from IR), L2 (layout),
   L3 (lowered defs), and L4/L5 (whole IR and CLI output, byte-exact).
-- **Live checks:** with `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run on this
-  repo, `video/` and the `gated/host` case, and L0 round-trips the oracle's IR
-  of the fixtures and this repo. Upstream's repo is added when
+- **Live checks:** with `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run on the
+  tool's own source and the `gated/host` case, and L0 round-trips the oracle's
+  IR of the fixtures and that source. Upstream's repo is added when
   `CHECK_STRUCTURE_UPSTREAM` is also set.
   - Live L1–L3 were dropped as redundant with L4/L5.
 - **Harness details:**

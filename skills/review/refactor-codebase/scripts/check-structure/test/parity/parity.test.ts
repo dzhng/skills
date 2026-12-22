@@ -6,7 +6,7 @@
 // - L2 and L3: the port's frontends give each golden IR's layout and lowered
 //   defs, so a difference is found where it starts, not only in the output.
 // - L4 and L5: the port's CLI writes each golden's IR (L4) and output (L5)
-//   byte for byte; live against the oracle on this repository, its video,
+//   byte for byte; live against the oracle on this tool's own source,
 //   upstream and the cases that depend on the host.
 
 import assert from 'node:assert/strict';
@@ -172,23 +172,20 @@ test('L5 live: the CLI on cases that depend on the host matches the oracle', { s
   assertNoDiffs(diffs);
 });
 
-/** This repository's root. */
-const REPOSITORY = fileURLToPath(new URL('../../../../../../../', import.meta.url));
+/** This tool's own source: the one real workspace that is there wherever the
+ * skill is installed. */
+const TOOL = fileURLToPath(new URL('../../', import.meta.url));
 
 /** The real workspaces compared live, each a name, its root and the arguments
- * it is run with: this repository and its video, and upstream when it is
- * checked out. */
+ * it is run with: this tool, and upstream when it is checked out. */
 function liveRoots(): [string, string, string[]][] {
-  const roots: [string, string, string[]][] = [
-    ['this repository', REPOSITORY, []],
-    ['video', `${REPOSITORY}video`, []],
-  ];
+  const roots: [string, string, string[]][] = [['this tool', TOOL, []]];
   const upstream = process.env.CHECK_STRUCTURE_UPSTREAM;
   if (upstream) roots.push(['upstream', upstream, ['--lang', 'rust']]);
   return roots;
 }
 
-test('L4 and L5 live: the CLI on this repository, its video and upstream matches the oracle', { skip: !oracleBinary() && 'set CHECK_STRUCTURE_ORACLE' }, async (t) => {
+test('L4 and L5 live: the CLI on this tool and upstream matches the oracle', { skip: !oracleBinary() && 'set CHECK_STRUCTURE_ORACLE' }, async (t) => {
   for (const [name, root, args] of liveRoots()) {
     await t.test(name, async () => {
       const kase: Case = { id: name, fixture: null, args };

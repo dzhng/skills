@@ -123,9 +123,10 @@ The proof lives under `scripts/check-structure/test/`.
   | L3 | Lowered defs |
   | L4/L5 | Whole IR and CLI output, byte for byte |
 
-  With `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run live on this repo,
-  `video/`, and the corpus cases that depend on the host. Upstream's repo runs
-  too, with `--lang rust`, when `CHECK_STRUCTURE_UPSTREAM` is also set.
+  With `CHECK_STRUCTURE_ORACLE` set, L4/L5 also run live on the tool's
+  own source and the corpus cases that depend on the host. Upstream's repo runs
+  too, with `--lang rust`, when `CHECK_STRUCTURE_UPSTREAM` is also set. No test
+  reads the repo the skill is installed in.
 - **Install check:** `install.test.ts` runs a copy of the skill folder from
   outside the repo, with an empty `PATH`.
 - **Commands:**
