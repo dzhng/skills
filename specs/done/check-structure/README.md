@@ -128,7 +128,8 @@ The proof lives under `scripts/check-structure/test/`.
   too, with `--lang rust`, when `CHECK_STRUCTURE_UPSTREAM` is also set. No test
   reads the repo the skill is installed in.
 - **Install check:** `install.test.ts` runs a copy of the skill folder from
-  outside the repo, with an empty `PATH`.
+  outside the repo, inside a CommonJS project, with an empty `PATH`. The tool's
+  own `package.json` says it is ES modules, so the project around it can't.
 - **Commands:**
   - Tests: `npm run test:check-structure`
   - Type check: `npm run typecheck:check-structure`
