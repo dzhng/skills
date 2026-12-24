@@ -32,3 +32,5 @@ what they can't — the order they run in, the loop between them, and one verdic
   hit it, even when a later pass owns it.
 - Loop, don't cascade: a later fix that reopens an earlier pass returns there.
   Stop when a full pass adds nothing.
+- Fix what the change broke. List what it only uncovered. Check each fix with
+  the narrowest test that could catch it, never by repeating the round.

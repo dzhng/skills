@@ -114,7 +114,7 @@ depends on prior work.
    pass — that is the only scope where duplication spread across slices, a shape
    that only reads wrong once every slice has landed, and docs that describe
    increments instead of the feature are visible at all. Apply the fixes, rerun
-   the gates, commit.
+   only the checks those fixes could break, commit.
 11. **Consolidate the decisions ledger, then close.** When the last slice lands, the
    `decisions.md` you've been appending to per pass is build-order sediment: entries
    banked early carry "provisional — revisit in slice N" verdicts that a later pass
