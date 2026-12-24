@@ -1,8 +1,7 @@
 # Launch video
 
-A ~35s showreel-style launch video for this repo, made with the
-[launch-video](../skills/graphics/launch-video/SKILL.md) skill. The concept
-grows out of the hero art's *fog of war*: a hex continent under fog gets mapped
+A ~35s showreel-style launch video for this repo. The concept grows out of
+the hero art's *fog of war*. A hex continent under fog gets mapped
 (`/explore-unknowns`), sliced into territories (`/write-spec`), and built on at
 night while an agent verifies each territory (`/goal /implement-spec`). It ends
 on "the factory runs itself" and collapses into the wordmark's period.

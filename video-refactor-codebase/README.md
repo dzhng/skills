@@ -1,9 +1,8 @@
 # refactor-codebase launch video
 
 A 52s 2D showreel for the [refactor-codebase](../skills/review/refactor-codebase/SKILL.md)
-skill, made with the launch-video skill. The pitch: AI-written codebases pile
-up debt in layers, and refactor-codebase, with the specialist skills it runs,
-is tuned to find it. Run it regularly to de-slop the codebase.
+skill. AI-written codebases pile up debt in layers. The video shows how
+refactor-codebase and the specialist skills it runs find that debt.
 
 The world is one flat map of the codebase that a 2D camera flies across.
 Files are cards, folders are columns, and colour is the feature a file

@@ -25,10 +25,10 @@ export const SECTIONS = {
 export const SKILLS = [
   "explore-unknowns", "write-spec", "implement-spec", "implement-spec-with-codex",
   "close-spec", "auto-research", "refactor-change", "write-tests",
-  "audit-performance", "write-docs", "code-review", "audit-choices",
+  "audit-performance", "write-docs", "code-review", "audit-decisions",
   "eli5", "review", "codex", "claude",
-  "marketing-pages", "compare-screenshots", "screenshot-critique", "preview-shots",
-  "write-skills", "eval-skills", "renderer", "launch-video",
+  "design-with-images", "compare-screenshots", "screenshot-critique", "preview-shots",
+  "write-skills", "eval-skills", "audit-agents", "retro",
 ];
 export const INSTALL_CMD = "npx skills add dzhng/skills";
 
